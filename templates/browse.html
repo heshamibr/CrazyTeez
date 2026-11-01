@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}{{ heading }} | CrazyTeez{% endblock %}
+
+{% block content %}
+<div class="browse-layout">
+
+  {# Left column: Taha's filter box (UI-06) lives in its own file #}
+  <aside class="filter-column">
+    {% include "filters.html" %}
+  </aside>
+
+  {# Right column: the products (UI-01) #}
+  <section class="results" aria-labelledby="results-heading">
+    <h1 id="results-heading">
+      {{ heading }}
+      <span class="item-count">– {{ products|length }} item{{ "" if products|length == 1 else "s" }}</span>
+    </h1>
+
+    {% if products %}
+      <ul class="product-grid">
+        {% for product in products %}
+          {% set image = product.images[0] if product.images else none %}
+          <li>
+            <a class="product-card" href="/product/{{ product.id }}">
+              {% if image %}
+                <img src="{{ url_for('static', filename=image.url) }}" alt="{{ image.alt }}">
+              {% endif %}
+              <span class="product-name">{{ product.name }}</span>
+              <span class="product-price">${{ "%.2f"|format(product.price) }}</span>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty-message">No products match. Try another category or clear your filters.</p>
+    {% endif %}
+  </section>
+
+</div>
+{% endblock %}

@@ -10,7 +10,7 @@
   <a class="skip-link" href="#main">Skip to main content</a>
 
   <header class="site-header">
-    <a class="logo" href="{{ url_for('home') }}">Crazy<span>Teez</span></a>
+    <a class="logo" href="{{ url_for('browse') }}">Crazy<span>Teez</span></a>
 
     <form class="search" action="#" method="get" role="search">
       <label for="search-box" class="visually-hidden">Search products</label>
@@ -23,6 +23,13 @@
       <a href="#">Cart</a>
     </nav>
   </header>
+
+  <nav class="category-tabs" aria-label="Clothing categories">
+    <a href="{{ url_for('browse') }}" {% if active_category == "all" %}aria-current="page"{% endif %}>All</a>
+    {% for slug, name in categories.items() %}
+      <a href="{{ url_for('browse', slug=slug) }}" {% if active_category == slug %}aria-current="page"{% endif %}>{{ name }}</a>
+    {% endfor %}
+  </nav>
 
   <main id="main">
     {% block content %}{% endblock %}

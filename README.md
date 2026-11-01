@@ -19,7 +19,11 @@ On Windows, the activate line is `.venv\Scripts\activate` and you use `python` i
 ## Database
 
 Copy `.env.example`, name the copy `.env`, and paste in the real `DATABASE_URL`.
-Never commit `.env`. The home page shows whether the database is connected.
+Never commit `.env`. Restart the app after changing `.env`.
+
+Check the connection with: `python3 -c "import db; print(db.status())"`
+
+Until the products table is ready, the customer pages use the sample products in `sample_products.py`.
 
 Use `db.query_all`, `db.query_one` and `db.execute` from `db.py`, and always pass values with `%s`:
 
@@ -33,6 +37,8 @@ db.query_all("SELECT * FROM products WHERE category = %s", ("Hoodies",))
 - `templates/`: HTML pages. Every page starts with `{% extends "base.html" %}`
 - `static/`: CSS and images
 - `db.py`: the shared database connection
+- `products.py`: gets products for the customer pages
+- `filters.py` + `templates/filters.html`: UI-06 filters (Taha)
 
 ## Branches
 

@@ -1,0 +1,11 @@
+# Secrets: .env has the database password. Never commit it.
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Mac / editor
+.DS_Store
+.vscode/

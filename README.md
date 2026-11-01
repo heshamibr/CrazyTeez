@@ -1,1 +1,39 @@
-# CrazyTees
+# CrazyTeez
+
+CP317A Group G1 online clothing store. Flask (Python) + Postgres.
+
+## Run it on your computer (Mac)
+
+```
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python3 app.py
+```
+
+Then open http://127.0.0.1:5001
+
+Next time you only need `source .venv/bin/activate` and `python3 app.py`.
+On Windows, the activate line is `.venv\Scripts\activate` and you use `python` instead of `python3`.
+
+## Database
+
+Copy `.env.example`, name the copy `.env`, and paste in the real `DATABASE_URL`.
+Never commit `.env`. The home page shows whether the database is connected.
+
+Use `db.query_all`, `db.query_one` and `db.execute` from `db.py`, and always pass values with `%s`:
+
+```python
+db.query_all("SELECT * FROM products WHERE category = %s", ("Hoodies",))
+```
+
+## Where things go
+
+- `app.py`: routes (which Python function runs for which page)
+- `templates/`: HTML pages. Every page starts with `{% extends "base.html" %}`
+- `static/`: CSS and images
+- `db.py`: the shared database connection
+
+## Branches
+
+Work on your own branch (for example `ui-06-filters`), then merge into `main`.

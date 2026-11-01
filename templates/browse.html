@@ -20,11 +20,14 @@
     {% if products %}
       <ul class="product-grid">
         {% for product in products %}
-          {% set image = product.images[0] if product.images else none %}
           <li>
-            <a class="product-card" href="/product/{{ product.id }}">
-              {% if image %}
-                <img src="{{ url_for('static', filename=image.url) }}" alt="{{ image.alt }}">
+            <a class="product-card" href="{{ url_for('product_details', product_id=product.id) }}">
+              {# Tries the product's photo. If it's missing, onerror swaps in the "No photo yet" picture. #}
+              {% if product.images %}
+                <img src="{{ url_for('static', filename=product.images[0].url) }}" alt="{{ product.images[0].alt }}"
+                     onerror="this.onerror=null; this.src='{{ url_for('static', filename='no-photo.svg') }}'; this.alt='No photo yet';">
+              {% else %}
+                <img src="{{ url_for('static', filename='no-photo.svg') }}" alt="No photo yet">
               {% endif %}
               <span class="product-name">{{ product.name }}</span>
               <span class="product-price">${{ "%.2f"|format(product.price) }}</span>

@@ -25,3 +25,11 @@ def get_product(product_id):
         if product["id"] == product_id:
             return product
     return None
+
+
+def category_slug(category):
+    """The URL name for a category, e.g. "T-Shirts" -> "t-shirts"."""
+    for slug, name in CATEGORIES.items():
+        if name == category:
+            return slug
+    return None

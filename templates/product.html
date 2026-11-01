@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}{{ product.name }} | CrazyTeez{% endblock %}
+
+{% block content %}
+<p class="breadcrumb">
+  <a href="{{ url_for('browse') }}">All</a> /
+  <a href="{{ url_for('browse', slug=active_category) }}">{{ product.category }}</a>
+</p>
+
+<div class="product-layout">
+
+  {# Left: big photo + thumbnails #}
+  <section class="gallery" aria-label="Product photos">
+    {# Tries the product's photo. If it's missing, onerror swaps in the "No photo yet" picture. #}
+    {% if images %}
+      <img class="main-image" src="{{ url_for('static', filename=images[image_number].url) }}"
+           alt="{{ images[image_number].alt }}"
+           onerror="this.onerror=null; this.src='{{ url_for('static', filename='no-photo.svg') }}'; this.alt='No photo yet';">
+
+      {# Thumbnails only show when a product has more than one photo #}
+      {% if images|length > 1 %}
+        <ul class="thumbnails">
+          {% for image in images %}
+            <li>
+              <a href="{{ url_for('product_details', product_id=product.id, colour=colour, image=loop.index0) }}"
+                 {% if loop.index0 == image_number %}aria-current="true"{% endif %}>
+                <img src="{{ url_for('static', filename=image.url) }}" alt="{{ image.alt }}"
+                     onerror="this.onerror=null; this.src='{{ url_for('static', filename='no-photo.svg') }}'; this.alt='No photo yet';">
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    {% else %}
+      <img class="main-image" src="{{ url_for('static', filename='no-photo.svg') }}" alt="No photo yet">
+    {% endif %}
+  </section>
+
+  {# Right: name, price, options, description #}
+  <section class="product-info">
+    <h1>{{ product.name }}</h1>
+    <p class="price">${{ "%.2f"|format(product.price) }}</p>
+
+    {# Colours are links, so picking one reloads the page with that colour's photos and stock #}
+    <h2 class="option-label">Colour: <span class="chosen">{{ colour }}</span></h2>
+    <ul class="option-list">
+      {% for c in colours %}
+        <li>
+          <a class="option" href="{{ url_for('product_details', product_id=product.id, colour=c) }}"
+             {% if c == colour %}aria-current="true"{% endif %}>{{ c }}</a>
+        </li>
+      {% endfor %}
+    </ul>
+
+    {# Sizes: sold-out sizes are greyed out and can't be picked #}
+    <fieldset class="sizes">
+      <legend class="option-label">Size</legend>
+      <div class="option-list">
+        {% for size, left in stock.items() %}
+          <label class="option {% if left == 0 %}sold-out{% endif %}">
+            <input type="radio" name="size" value="{{ size }}" {% if left == 0 %}disabled{% endif %}>
+            {{ size }}{% if left == 0 %}<span class="visually-hidden"> (sold out)</span>{% endif %}
+          </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <label class="option-label" for="quantity">Quantity</label>
+    <input class="quantity" id="quantity" type="number" value="1" min="1" max="10">
+
+    {# Add to Cart is UI-04 (Sprint 2) #}
+    <button class="add-to-cart" type="button" disabled>Add to Cart</button>
+    <p class="muted small">The cart is coming in Sprint 2.</p>
+
+    <section class="description-box" aria-labelledby="description-heading">
+      <h2 id="description-heading">Description</h2>
+      <p>{{ product.description }}</p>
+      <p class="stock-line">
+        <strong>Stock ({{ colour }}):</strong>
+        {% for size, left in stock.items() %}
+          <span class="stock-item {% if left == 0 %}sold-out-text{% endif %}">
+            {{ size }}: {{ left if left > 0 else "Sold out" }}
+          </span>
+        {% endfor %}
+      </p>
+    </section>
+  </section>
+
+</div>
+{% endblock %}

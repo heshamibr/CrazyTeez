@@ -1,0 +1,107 @@
+.filter-form { display: flex; flex-direction: column; }
+
+.filter-group { border-bottom: 1px solid #ddd; }
+
+.filter-group summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+.filter-group summary::-webkit-details-marker { display: none; }
+
+.filter-group summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  border-right: 2px solid #111;
+  border-bottom: 2px solid #111;
+  transform: rotate(45deg);
+  transition: transform 0.15s;
+}
+.filter-group[open] summary::after { transform: rotate(-135deg); }
+
+.filter-count { margin-left: 6px; font-weight: 400; color: #666; }
+
+.filter-group > div { padding: 0 0 16px; }
+
+.filter-group .option {
+  min-width: 0;
+  padding: 5px 12px;
+  font-size: 0.9rem;
+}
+
+.colour-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px 4px;
+}
+.colour-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8rem;
+  text-align: center;
+  cursor: pointer;
+}
+.colour-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.swatch {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid #bbb;
+}
+.colour-option:hover .swatch { border-color: #111; }
+.colour-option input:checked + .swatch {
+  outline: 2px solid #111;
+  outline-offset: 2px;
+}
+.colour-option input:checked ~ .colour-name { font-weight: 700; }
+.colour-option:has(input:focus-visible) .swatch {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.price-range {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.price-input {
+  width: 100%;
+  min-width: 0;
+  padding: 7px 10px;
+  font-size: 1rem;
+  border: 1.5px solid #222;
+  border-radius: 6px;
+}
+
+.filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 16px;
+}
+.apply-filters {
+  padding: 9px 22px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #111;
+  background: #ff5a1f;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.apply-filters:hover { background: #e84e15; }
+.clear-filters { font-size: 0.9rem; }

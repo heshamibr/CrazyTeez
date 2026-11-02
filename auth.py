@@ -13,13 +13,21 @@ from datetime import datetime
 from functools import wraps
 
 from flask import abort, redirect, request, session, url_for
+from db import db
+from models import User
 
 LOG_FILE = "admin_changes.log"
 
 
 def current_user():
-    """{"name", "email", "role"} of whoever is logged in, or None."""
-    return session.get("user")
+    user_id = session.get("user_id")
+    if user_id is None:
+        return None
+    user = db.session.get(User, user_id)
+    if user is None or not user.is_active:
+        session.clear()
+        return None
+    return user
 
 
 def staff_required(view):
@@ -29,7 +37,7 @@ def staff_required(view):
         user = current_user()
         if user is None:
             return redirect(url_for("login", next=request.path))  # not logged in
-        if user["role"] != "admin":
+        if user.role != "admin":
             abort(403)  # logged in, but not staff
         return view(*args, **kwargs)
     return check
@@ -38,6 +46,6 @@ def staff_required(view):
 def log_change(description):
     """Adds a line to admin_changes.log with the time and who made the change."""
     user = current_user()
-    who = user["email"] if user else "unknown"
+    who = user.email if user else "unknown"
     with open(LOG_FILE, "a") as log:
         log.write(f"{datetime.now():%Y-%m-%d %H:%M}  {who}  {description}\n")

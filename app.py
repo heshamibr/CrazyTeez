@@ -100,7 +100,7 @@ def login():
         user = users.check_login(request.form.get("email", ""), request.form.get("password", ""))
         if user:
             session.clear()
-            session["user"] = {"name": user["name"], "email": user["email"], "role": user["role"]}
+            session["user_id"] = user.id
             # Go back to the page they were trying to open (only pages on this site)
             next_page = request.args.get("next", "")
             if next_page.startswith("/") and not next_page.startswith("//"):

@@ -6,6 +6,9 @@ Until the users table is in the database, these sample accounts are used:
     customer@crazyteez.ca  / customer123   (customer)
 """
 from werkzeug.security import check_password_hash
+from db import db 
+from models import User
+from sqlalchemy import select
 
 SAMPLE_USERS = [
     {
@@ -26,7 +29,7 @@ SAMPLE_USERS = [
 def check_login(email, password):
     """The user with this email and password, or None if either is wrong."""
     email = email.strip().lower()
-    for user in SAMPLE_USERS:
-        if user["email"] == email and check_password_hash(user["password_hash"], password):
-            return user
+    user = db.session.scalar(select(User).where(User.email == email))
+    if user and user.check_password(password):
+        return user
     return None

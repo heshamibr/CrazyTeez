@@ -1,15 +1,23 @@
-from flask import Blueprint, jsonify, request, abort
+from flask import Blueprint, jsonify, request, abort, session
 from pydantic import BaseModel
 from schemas import ProductCreate, StockAdjust, ProductUpdate, StockSet
 from models import Product
 from db import db
 from sqlalchemy import select, update
+from auth import current_user
 
 def parse_json(schema: type[BaseModel]):
     return schema.model_validate(request.get_json(silent=True))
 
 
 bp = Blueprint("admin", __name__)
+@bp.before_request
+def require_staff():
+    user = current_user()        
+    if not user:
+        abort(401, description="Login required")
+    if user.get("role") != "ADMIN":
+        abort(403, description="Admin access required")
 
 @bp.get("/product/<int:product_id>")
 def get_product_(product_id: int):
@@ -81,7 +89,7 @@ def adjust_product_stock(product_id:int):
 def set_product_stock(product_id:int):
     data = parse_json(StockSet)
     product = db.get_or_404(Product, product_id)
-    
+
     previous = product.stock
     product.stock = data.stock
     db.session.commit()

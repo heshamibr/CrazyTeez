@@ -1,12 +1,16 @@
 import os
 
 from dotenv import load_dotenv
-from flask import Flask, abort, redirect, render_template, request, session, url_for
+from flask import Flask, abort, jsonify, redirect, render_template, request, session, url_for
 
 import auth
+import db
 import filters
+import models  # noqa: F401  (so migrations can see the models)
 import products
 import users
+from errors import register_error_handlers
+from routes.admin import bp as admin_bp
 
 load_dotenv()  # reads .env
 
@@ -14,11 +18,21 @@ app = Flask(__name__)
 # Signs the login cookie so nobody can fake being logged in. Put a real one in .env.
 app.secret_key = os.getenv("SECRET_KEY", "dev-only-secret")
 
+db.init_db(app)
+register_error_handlers(app)
+
+app.register_blueprint(admin_bp, url_prefix="/admin")
+
 
 @app.context_processor
 def add_shared_values():
     # Available in every template: the category tabs and who is logged in (base.html uses both)
     return {"categories": products.CATEGORIES, "user": auth.current_user()}
+
+
+@app.route("/health")
+def health():
+    return jsonify(db.status())
 
 
 # UI-01 Browse Clothing
@@ -86,7 +100,7 @@ def login():
         user = users.check_login(request.form.get("email", ""), request.form.get("password", ""))
         if user:
             session.clear()
-            session["user"] = {"name": user["name"], "email": user["email"], "role": user["role"]}
+            session["user_id"] = user.id
             # Go back to the page they were trying to open (only pages on this site)
             next_page = request.args.get("next", "")
             if next_page.startswith("/") and not next_page.startswith("//"):

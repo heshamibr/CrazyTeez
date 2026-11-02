@@ -1,3 +1,6 @@
 flask
 psycopg[binary]
 python-dotenv
+Flask-SQLAlchemy
+flask-migrate
+pydantic

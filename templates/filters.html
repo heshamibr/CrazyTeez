@@ -1,8 +1,73 @@
 {# UI-06 Filter Products (Taha)
-   This box shows on the left of the browse page.
-   Use <form method="get"> so the choices end up in the URL, e.g. ?size=L&colour=Black
-   Then finish apply_filters() in filters.py. #}
-<section class="filter-box" aria-labelledby="filter-heading">
-  <h2 id="filter-heading">Filter</h2>
-  <p class="muted">Size, colour and price filters are coming (UI-06).</p>
-</section>
+This box shows on the left of the browse page.
+Use <form method="get"> so the choices end up in the URL, e.g. ?size=L&colour=Black
+  Then finish apply_filters() in filters.py. #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='filters.css') }}">
+
+  {% set colour_list = {
+  "Black": "#111111", "Red": "#d62828", "Purple": "#7b3fa0", "Cream": "#f3ead3",
+  "Navy": "#1b2a52", "White": "#ffffff", "Grey": "#8d8d8d", "Green": "#2e8b57",
+  "Olive": "#6b6b2a", "Blue": "#2f6fdb", "Orange": "#f08a24", "Natural": "#d9c7a3"
+  } %}
+  {% if active_category == "accessories" %}
+    {% set size_list = ["One Size"] %}
+  {% elif active_category == "all" %}
+    {% set size_list = ["S", "M", "L", "XL", "One Size"] %}
+  {% else %}
+    {% set size_list = ["S", "M", "L", "XL"] %}
+  {% endif %}
+  {% set picked_sizes = request.args.getlist("size") %}
+  {% set picked_colours = request.args.getlist("colour") %}
+  {% set price_picked = request.args.get("min_price") or request.args.get("max_price") %}
+  <section class="filter-box" aria-labelledby="filter-heading">
+    <h2 id="filter-heading">Filter</h2>
+
+    <form class="filter-form" method="get">
+
+      <details class="filter-group" {% if picked_sizes %}open{% endif %}>
+        <summary>Size{% if picked_sizes %} <span class="filter-count">({{ picked_sizes|length }})</span>{% endif %}
+        </summary>
+        <div class="option-list">
+          {% for size in size_list %}
+          <label class="option">
+            <input type="checkbox" name="size" value="{{ size }}" {% if size in picked_sizes %}checked{% endif %}>
+            {{ size }}
+          </label>
+          {% endfor %}
+        </div>
+      </details>
+
+      <details class="filter-group" {% if picked_colours %}open{% endif %}>
+        <summary>Colour{% if picked_colours %} <span class="filter-count">({{ picked_colours|length }})</span>{% endif
+          %}</summary>
+        <div class="colour-grid">
+          {% for colour, hex in colour_list.items() %}
+          <label class="colour-option">
+            <input type="checkbox" name="colour" value="{{ colour }}" {% if colour in picked_colours %}checked{% endif
+              %}>
+            <span class="swatch" style="background: {{ hex }};"></span>
+            <span class="colour-name">{{ colour }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </details>
+
+      <details class="filter-group" {% if price_picked %}open{% endif %}>
+        <summary>Price</summary>
+        <div class="price-range">
+          <label class="visually-hidden" for="min-price">Minimum price</label>
+          <input class="price-input" id="min-price" type="number" name="min_price" min="0" step="0.01"
+            placeholder="Min $" value="{{ request.args.get('min_price', '') }}">
+          <span aria-hidden="true">-</span>
+          <label class="visually-hidden" for="max-price">Maximum price</label>
+          <input class="price-input" id="max-price" type="number" name="max_price" min="0" step="0.01"
+            placeholder="Max $" value="{{ request.args.get('max_price', '') }}">
+        </div>
+      </details>
+
+      <div class="filter-actions">
+        <button class="apply-filters" type="submit">Apply</button>
+        <a class="clear-filters" href="{{ url_for('browse', slug=active_category) }}">Clear all filters</a>
+      </div>
+    </form>
+  </section>

@@ -1,15 +1,24 @@
-from flask import Flask, abort, render_template, request
+import os
 
+from dotenv import load_dotenv
+from flask import Flask, abort, redirect, render_template, request, session, url_for
+
+import auth
 import filters
 import products
+import users
+
+load_dotenv()  # reads .env
 
 app = Flask(__name__)
+# Signs the login cookie so nobody can fake being logged in. Put a real one in .env.
+app.secret_key = os.getenv("SECRET_KEY", "dev-only-secret")
 
 
 @app.context_processor
-def add_categories():
-    # Makes the category list available in every template (base.html uses it for the tabs)
-    return {"categories": products.CATEGORIES}
+def add_shared_values():
+    # Available in every template: the category tabs and who is logged in (base.html uses both)
+    return {"categories": products.CATEGORIES, "user": auth.current_user()}
 
 
 # UI-01 Browse Clothing
@@ -66,6 +75,44 @@ def product_details(product_id):
         image_number=image_number,
         active_category=products.category_slug(product["category"]),
     )
+
+
+# ADM-06 Staff Login & Permission
+# Customers and staff use the same login page. Staff go to /admin after logging in.
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    error = None
+    if request.method == "POST":
+        user = users.check_login(request.form.get("email", ""), request.form.get("password", ""))
+        if user:
+            session.clear()
+            session["user"] = {"name": user["name"], "email": user["email"], "role": user["role"]}
+            # Go back to the page they were trying to open (only pages on this site)
+            next_page = request.args.get("next", "")
+            if next_page.startswith("/") and not next_page.startswith("//"):
+                return redirect(next_page)
+            if user["role"] == "admin":
+                return redirect(url_for("admin_dashboard"))
+            return redirect(url_for("browse"))
+        error = "Wrong email or password."
+    return render_template("login.html", error=error)
+
+
+@app.route("/logout", methods=["POST"])
+def logout():
+    session.clear()
+    return redirect(url_for("browse"))
+
+
+@app.route("/admin")
+@auth.staff_required
+def admin_dashboard():
+    return render_template("admin.html")
+
+
+@app.errorhandler(403)
+def staff_only(error):
+    return render_template("forbidden.html"), 403
 
 
 @app.errorhandler(404)

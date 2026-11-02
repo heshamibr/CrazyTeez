@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard | CrazyTeez{% endblock %}
+
+{% block content %}
+  <h1>Admin Dashboard</h1>
+  <p>Only staff can see this page.</p>
+  {# ADM-01 Manage Products and ADM-03 Manage Inventory (Humza) go here.
+     Protect every new admin page with @auth.staff_required, and call
+     auth.log_change("...") whenever an admin changes something. #}
+{% endblock %}

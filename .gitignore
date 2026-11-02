@@ -9,3 +9,6 @@ __pycache__/
 # Mac / editor
 .DS_Store
 .vscode/
+
+# Admin change log (ADM-06), written while the app runs
+admin_changes.log

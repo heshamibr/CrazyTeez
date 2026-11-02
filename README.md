@@ -31,6 +31,16 @@ Use `db.query_all`, `db.query_one` and `db.execute` from `db.py`, and always pas
 db.query_all("SELECT * FROM products WHERE category = %s", ("Hoodies",))
 ```
 
+## Logging in (ADM-06)
+
+Sample accounts until the users table is in the database:
+
+- Staff: `staff1@crazyteez.ca` / `staff123`
+- Customer: `customer@crazyteez.ca` / `customer123`
+
+Admin pages: put `@auth.staff_required` under the `@app.route`, and call
+`auth.log_change("what changed")` whenever an admin changes something.
+
 ## Where things go
 
 - `app.py`: routes (which Python function runs for which page)

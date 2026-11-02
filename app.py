@@ -1,123 +1,21 @@
-import os
+from flask import Flask, render_template
+from errors import register_error_handlers
+from routes.main import bp as main_bp
+from routes.admin import bp as admin_bp
 
-from dotenv import load_dotenv
-from flask import Flask, abort, redirect, render_template, request, session, url_for
-
-import auth
-import filters
-import products
-import users
-
-load_dotenv()  # reads .env
+import db
+import models
 
 app = Flask(__name__)
-# Signs the login cookie so nobody can fake being logged in. Put a real one in .env.
-app.secret_key = os.getenv("SECRET_KEY", "dev-only-secret")
+db.init_db(app)
+register_error_handlers(app)
 
+app.register_blueprint(main_bp)
+app.register_blueprint(admin_bp)
 
-@app.context_processor
-def add_shared_values():
-    # Available in every template: the category tabs and who is logged in (base.html uses both)
-    return {"categories": products.CATEGORIES, "user": auth.current_user()}
-
-
-# UI-01 Browse Clothing
-# "/" shows every product, "/category/hoodies" shows just hoodies.
-@app.route("/", defaults={"slug": "all"})
-@app.route("/category/<slug>")
-def browse(slug):
-    if slug == "all":
-        category = None
-    elif slug in products.CATEGORIES:
-        category = products.CATEGORIES[slug]
-    else:
-        abort(404)  # e.g. /category/shoes
-
-    items = products.get_products(category)
-    items = filters.apply_filters(items, request.args)  # Taha's filters (UI-06)
-
-    return render_template(
-        "browse.html",
-        products=items,
-        heading=category or "All Clothing",
-        active_category=slug,
-    )
-
-
-# UI-03 Product Details
-# e.g. /product/1?colour=Red
-# The colour buttons are links that change ?colour= (the stock and sold-out sizes change with it)
-@app.route("/product/<int:product_id>")
-def product_details(product_id):
-    product = products.get_product(product_id)
-    if product is None:
-        abort(404)
-
-    colours = list(product["stock"])  # e.g. ["Black", "Red", "Purple"]
-    colour = request.args.get("colour")
-    if colour not in colours:
-        colour = colours[0]  # first colour unless one was picked
-    stock = product["stock"][colour]  # e.g. {"S": 3, "M": 0, "L": 8, "XL": 2}
-
-    # ?image= picks which photo is shown big (when a product has more than one)
-    images = product["images"]
-    image_number = request.args.get("image", 0, type=int)
-    if not 0 <= image_number < len(images):
-        image_number = 0
-
-    return render_template(
-        "product.html",
-        product=product,
-        colours=colours,
-        colour=colour,
-        stock=stock,
-        images=images,
-        image_number=image_number,
-        active_category=products.category_slug(product["category"]),
-    )
-
-
-# ADM-06 Staff Login & Permission
-# Customers and staff use the same login page. Staff go to /admin after logging in.
-@app.route("/login", methods=["GET", "POST"])
-def login():
-    error = None
-    if request.method == "POST":
-        user = users.check_login(request.form.get("email", ""), request.form.get("password", ""))
-        if user:
-            session.clear()
-            session["user"] = {"name": user["name"], "email": user["email"], "role": user["role"]}
-            # Go back to the page they were trying to open (only pages on this site)
-            next_page = request.args.get("next", "")
-            if next_page.startswith("/") and not next_page.startswith("//"):
-                return redirect(next_page)
-            if user["role"] == "admin":
-                return redirect(url_for("admin_dashboard"))
-            return redirect(url_for("browse"))
-        error = "Wrong email or password."
-    return render_template("login.html", error=error)
-
-
-@app.route("/logout", methods=["POST"])
-def logout():
-    session.clear()
-    return redirect(url_for("browse"))
-
-
-@app.route("/admin")
-@auth.staff_required
-def admin_dashboard():
-    return render_template("admin.html")
-
-
-@app.errorhandler(403)
-def staff_only(error):
-    return render_template("forbidden.html"), 403
-
-
-@app.errorhandler(404)
-def page_not_found(error):
-    return render_template("not_found.html"), 404
+@app.route("/")
+def home():
+    return render_template("index.html", db_status=db.status())
 
 
 if __name__ == "__main__":

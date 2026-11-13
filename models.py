@@ -10,26 +10,61 @@ class Product(db.Model):
     name = db.Column(db.String(30), nullable=False)
     description = db.Column(db.Text)
     price = db.Column(db.Numeric(precision=10, scale=2, asdecimal=True), nullable = False)
-    stock = db.Column(db.Integer, nullable=False, server_default="0")
+    # Which store tab the product shows under. Same names as CATEGORIES in products.py.
+    category = db.Column(
+        db.String(20), nullable=False,
+        comment="Store tab: T-Shirts, Hoodies, Pants or Accessories",
+    )
+    # The product's photos, in the order shown: [{"url": "https://...", "alt": "what the photo shows"}]
+    images = db.Column(
+        db.JSON, nullable=False, server_default="[]",
+        comment='Photos in display order: [{"url": link to the photo, "alt": description for screen readers}]',
+    )
     created_at = db.Column(db.DateTime, server_default = db.func.now(), nullable = False)
     updated_at = db.Column(db.DateTime, server_default=db.func.now(), onupdate=db.func.now())
 
-    __table_args__ = (
-        db.CheckConstraint("stock >= 0", name="ck_products_stock_nonnegative"),
-        db.CheckConstraint("price >= 0", name="ck_products_price_nonnegative"),
+    # Stock per colour and size (ADM-03). Deleting a product deletes its stock rows too.
+    stock_rows = db.relationship(
+        "ProductStock", back_populates="product",
+        cascade="all, delete-orphan", passive_deletes=True,
     )
 
-    def to_dict(self):
-        return {
-            "id": self.id,
-            "sku": self.sku,
-            "name": self.name,
-            "description": self.description,
-            "price_cents": self.price_cents,
-            "stock": self.stock,
-            "is_active": self.is_active,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
-        }
+    __table_args__ = (
+        db.CheckConstraint("price >= 0", name="ck_products_price_nonnegative"),
+        db.CheckConstraint(
+            "category in ('T-Shirts', 'Hoodies', 'Pants', 'Accessories')",
+            name="ck_products_category",
+        ),
+    )
+
+
+class ProductStock(db.Model):
+    """ADM-03 Manage Inventory: how many are left of one product in one colour and size.
+
+    One row per product + colour + size, e.g. (Spiral Tee, Red, M, 0).
+    A product's colours and sizes are whatever rows it has here. 0 left = sold out.
+    """
+    __tablename__ = "product_stock"
+
+    id = db.Column(db.Integer, primary_key=True)
+    product_id = db.Column(
+        db.Integer, db.ForeignKey("products.id", ondelete="CASCADE"), nullable=False,
+        comment="Which product (products.id)",
+    )
+    colour = db.Column(db.String(30), nullable=False, comment="e.g. Red")
+    size = db.Column(db.String(20), nullable=False, comment="e.g. M, XL, One Size")
+    quantity = db.Column(
+        db.Integer, nullable=False, server_default="0",
+        comment="How many are left. 0 = sold out",
+    )
+
+    product = db.relationship("Product", back_populates="stock_rows")
+
+    __table_args__ = (
+        db.UniqueConstraint("product_id", "colour", "size", name="uq_product_stock_product_colour_size"),
+        db.CheckConstraint("quantity >= 0", name="ck_product_stock_quantity_nonnegative"),
+        {"comment": "Stock per product, colour and size (ADM-03). One row each."},
+    )
 
 class User(db.Model):
     __tablename__ = "users"

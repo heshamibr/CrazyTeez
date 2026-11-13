@@ -10,6 +10,7 @@ import models  # noqa: F401  (so migrations can see the models)
 import products
 import users
 from errors import register_error_handlers
+from routes import admin as admin_pages
 from routes.admin import bp as admin_bp
 
 load_dotenv()  # reads .env
@@ -70,8 +71,9 @@ def product_details(product_id):
     colours = list(product["stock"])  # e.g. ["Black", "Red", "Purple"]
     colour = request.args.get("colour")
     if colour not in colours:
-        colour = colours[0]  # first colour unless one was picked
-    stock = product["stock"][colour]  # e.g. {"S": 3, "M": 0, "L": 8, "XL": 2}
+        colour = colours[0] if colours else None  # first colour unless one was picked
+    # e.g. {"S": 3, "M": 0, "L": 8, "XL": 2}. Empty when staff haven't set any stock yet (ADM-03).
+    stock = product["stock"][colour] if colours else {}
 
     # ?image= picks which photo is shown big (when a product has more than one)
     images = product["images"]
@@ -155,7 +157,10 @@ def logout():
 @app.route("/admin")
 @auth.staff_required
 def admin_dashboard():
-    return render_template("admin.html")
+    # ADM-01: the Products table. The add/edit/delete pages are in routes/admin.py.
+    product_list = admin_pages.all_products()
+    stock = {p.id: admin_pages.stock_by_size(p) for p in product_list}
+    return render_template("admin.html", products=product_list, stock=stock)
 
 
 @app.errorhandler(403)

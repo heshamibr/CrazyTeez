@@ -1,0 +1,284 @@
+/* ===== Staff pages (ADM-01 Manage Products, ADM-03 Manage Inventory) =====
+   Loaded only by templates/admin_layout.html. Layout follows wireframe Screen 7. */
+
+.admin-layout {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+
+/* ----- Side menu ----- */
+.admin-menu {
+  padding: 12px;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+.admin-menu ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.admin-menu a,
+.admin-menu .not-built {
+  display: block;
+  padding: 8px 10px;
+  border-radius: 6px;
+  text-decoration: none;
+}
+.admin-menu a:hover { background: #f0f0f0; }
+.admin-menu a[aria-current="page"] { font-weight: 700; }
+.admin-menu .not-built { color: #767676; }
+.admin-menu small { font-size: 0.75rem; }
+
+/* ----- Page area ----- */
+.admin-page h1 {
+  margin: 0 0 16px;
+  font-size: 1.5rem;
+}
+.admin-page h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.admin-page section { margin-top: 28px; }
+.admin-page section > h2 { margin-bottom: 10px; }
+
+/* "Saved", "Deleted" and so on, shown once after a change */
+.admin-message {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  color: #14532d;
+  background: #e8f6ec;
+  border: 1px solid #a7d7b5;
+  border-radius: 6px;
+}
+
+/* ----- The four number boxes ----- */
+.admin-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+.admin-stats li {
+  padding: 10px 12px;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+.stat-name {
+  display: block;
+  font-size: 0.85rem;
+  color: #555;
+}
+.stat-value {
+  display: block;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #767676;
+}
+
+/* ----- Tables ----- */
+.admin-heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  border: 1px solid #ddd;
+}
+.admin-table th,
+.admin-table td {
+  padding: 9px 12px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid #e3e3e3;
+}
+.admin-table thead th {
+  color: #fff;
+  background: #111;
+}
+.admin-table tbody th { font-weight: 700; }
+.admin-table tbody tr:nth-child(even) { background: #f6f5f2; }
+.admin-actions a { margin-right: 12px; }
+.stock-size {
+  display: inline-block;
+  margin-right: 10px;
+  white-space: nowrap;
+}
+
+/* ----- Buttons ----- */
+.admin-button {
+  display: inline-block;
+  padding: 9px 18px;
+  font: inherit;
+  font-weight: 700;
+  color: #fff;
+  background: #111;
+  border: none;
+  border-radius: 6px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.admin-button:hover { background: #333; }
+.admin-button.danger { background: #b42318; }
+.admin-button.danger:hover { background: #8a1c1c; }
+
+/* ----- Add / edit form ----- */
+.admin-form {
+  max-width: 640px;
+  padding: 20px 24px 24px;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+.admin-form label,
+.admin-form legend {
+  display: block;
+  margin: 18px 0 4px;
+  font-weight: 700;
+}
+.admin-form > label:first-child { margin-top: 0; }
+.admin-form .optional { font-weight: 400; color: #555; }
+.admin-form .hint {
+  margin: 0 0 6px;
+  font-size: 0.9rem;
+  color: #555;
+}
+.admin-form input[type="text"],
+.admin-form select,
+.admin-form textarea {
+  width: 100%;
+  padding: 9px 12px;
+  font: inherit;
+  background: #fff;
+  border: 1.5px solid #222;
+  border-radius: 6px;
+}
+.admin-form [aria-invalid="true"] { border-color: #b42318; }
+.field-error {
+  margin: 6px 0 0;
+  font-weight: 600;
+  color: #8a1c1c;
+}
+
+.photo-box {
+  margin: 22px 0 0;
+  padding: 4px 16px 16px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+}
+.photo-box legend {
+  margin: 0;
+  padding: 0 6px;
+}
+.photo-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.photo-list li { width: 150px; }
+.photo-list img {
+  display: block;
+  width: 150px;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  background: #eee;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+}
+.photo-alt {
+  margin: 6px 0;
+  font-size: 0.85rem;
+  color: #444;
+}
+.admin-form label.remove-photo {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.form-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  margin-top: 24px;
+}
+.delete-link {
+  margin-left: auto;
+  color: #8a1c1c;
+}
+
+/* ----- ADM-03 stock grid (on the edit page) ----- */
+.stock-section {
+  max-width: 640px;
+  padding: 20px 24px 24px;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+.stock-section .hint {
+  margin: 6px 0 14px;
+  color: #444;
+}
+.stock-scroll { overflow-x: auto; }
+.stock-grid { border-collapse: collapse; }
+.stock-grid th,
+.stock-grid td {
+  padding: 4px 6px;
+  text-align: left;
+}
+.stock-grid thead th {
+  padding-bottom: 8px;
+  border-bottom: 2px solid #111;
+}
+.stock-grid tbody th {
+  padding-right: 16px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+/* Colours the product is sold in stand out */
+.stock-grid tr.in-use th { font-weight: 700; }
+.stock-grid input {
+  width: 76px;
+  padding: 6px 8px;
+  font: inherit;
+  border: 1.5px solid #222;
+  border-radius: 6px;
+}
+.stock-grid input[aria-invalid="true"] {
+  border-color: #b42318;
+  background: #fdecec;
+}
+
+/* ----- "Are you sure?" page ----- */
+.confirm-box {
+  max-width: 560px;
+  padding: 20px 24px 24px;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+
+/* ----- Small screens ----- */
+@media (max-width: 800px) {
+  .admin-layout { grid-template-columns: 1fr; gap: 16px; }
+  .admin-menu ul { display: flex; flex-wrap: wrap; gap: 4px; }
+  .admin-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-table { display: block; overflow-x: auto; }
+}

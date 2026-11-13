@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{# Shared frame for every staff page (wireframe Screen 7): side menu on the left, the page on the right.
+   Each staff page fills in the admin_content block and sets admin_page for the menu highlight. #}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}">
+
+<div class="admin-layout">
+  <nav class="admin-menu" aria-label="Admin menu">
+    <ul>
+      <li><a href="{{ url_for('admin_dashboard') }}" {% if admin_page == "dashboard" %}aria-current="page"{% endif %}>Dashboard</a></li>
+      <li><a href="{{ url_for('admin_dashboard') }}#products" {% if admin_page == "products" %}aria-current="page"{% endif %}>Products</a></li>
+      {# ADM-03: stock is set on each product's Edit page, reached from the Products table #}
+      <li><a href="{{ url_for('admin_dashboard') }}#products">Inventory</a></li>
+      {# Not built yet: these belong to later stories (orders, reports) #}
+      <li><span class="not-built">Orders <small>(not built yet)</small></span></li>
+      <li><span class="not-built">Reports <small>(not built yet)</small></span></li>
+    </ul>
+  </nav>
+
+  <div class="admin-page">
+    {% for message in get_flashed_messages() %}
+      <p class="admin-message" role="status">{{ message }}</p>
+    {% endfor %}
+
+    {% block admin_content %}{% endblock %}
+  </div>
+</div>
+{% endblock %}

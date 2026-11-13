@@ -1,11 +1,88 @@
-{% extends "base.html" %}
+{% extends "admin_layout.html" %}
+{% set admin_page = "dashboard" %}
 
 {% block title %}Admin Dashboard | CrazyTeez{% endblock %}
 
-{% block content %}
+{% block admin_content %}
   <h1>Admin Dashboard</h1>
-  <p>Only staff can see this page.</p>
-  {# ADM-01 Manage Products and ADM-03 Manage Inventory (Humza) go here.
-     Protect every new admin page with @auth.staff_required, and call
-     auth.log_change("...") whenever an admin changes something. #}
+
+  {# The four boxes from the wireframe. Their numbers come from orders and stock alerts,
+     which are other stories (ADM-02, ADM-04, ADM-05), so they are empty for now. #}
+  <ul class="admin-stats" aria-label="Store numbers (not built yet)">
+    <li><span class="stat-name">Sales this week</span><span class="stat-value">&ndash;</span></li>
+    <li><span class="stat-name">Orders this week</span><span class="stat-value">&ndash;</span></li>
+    <li><span class="stat-name">Low stock items</span><span class="stat-value">&ndash;</span></li>
+    <li><span class="stat-name">Orders to pack</span><span class="stat-value">&ndash;</span></li>
+  </ul>
+  <p class="muted small">These four numbers aren't built yet. They need orders, which arrive with checkout.</p>
+
+  {# ADM-01 Manage Products #}
+  <section aria-labelledby="products-heading">
+    <div class="admin-heading-row">
+      <h2 id="products">
+        <span id="products-heading">Products</span>
+        <span class="item-count">&ndash; {{ products|length }} item{{ "" if products|length == 1 else "s" }}</span>
+      </h2>
+      <a class="admin-button" href="{{ url_for('admin.add_product') }}">Add product</a>
+    </div>
+
+    {% if products %}
+      <p class="muted small">Open Edit to change a product, its photos or its stock.</p>
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th scope="col">Product</th>
+            <th scope="col">Code</th>
+            <th scope="col">Category</th>
+            <th scope="col">Price</th>
+            <th scope="col">Stock per size</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for product in products %}
+            <tr>
+              <th scope="row">{{ product.name }}</th>
+              <td>{{ product.sku }}</td>
+              <td>{{ product.category }}</td>
+              <td>${{ "%.2f"|format(product.price) }}</td>
+              <td>
+                {% if stock[product.id] %}
+                  {% for size, left in stock[product.id].items() %}
+                    <span class="stock-size {{ 'sold-out-text' if left == 0 }}">{{ size }}: {{ left }}</span>
+                  {% endfor %}
+                {% else %}
+                  <span class="muted">None set</span>
+                {% endif %}
+              </td>
+              <td class="admin-actions">
+                <a href="{{ url_for('admin.edit_product', product_id=product.id) }}">Edit<span class="visually-hidden"> {{ product.name }}</span></a>
+                <a href="{{ url_for('admin.delete_product', product_id=product.id) }}">Delete<span class="visually-hidden"> {{ product.name }}</span></a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="empty-message">No products yet. Use "Add product" to create the first one.</p>
+    {% endif %}
+  </section>
+
+  {# Recent Orders from the wireframe (ADM-05). There are no orders until checkout exists. #}
+  <section aria-labelledby="orders-heading">
+    <h2 id="orders-heading">Recent Orders</h2>
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th scope="col">Order #</th>
+          <th scope="col">Customer</th>
+          <th scope="col">Total</th>
+          <th scope="col">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td colspan="4" class="muted">Not built yet. Orders appear here once checkout exists.</td></tr>
+      </tbody>
+    </table>
+  </section>
 {% endblock %}

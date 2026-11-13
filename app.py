@@ -1,4 +1,5 @@
 import os
+from datetime import timedelta
 
 from dotenv import load_dotenv
 from flask import Flask, abort, jsonify, redirect, render_template, request, session, url_for
@@ -18,6 +19,8 @@ load_dotenv()  # reads .env
 app = Flask(__name__)
 # Signs the login cookie so nobody can fake being logged in. Put a real one in .env.
 app.secret_key = os.getenv("SECRET_KEY", "dev-only-secret")
+# UI-07: you're logged out after 30 minutes without opening a page
+app.permanent_session_lifetime = timedelta(minutes=30)
 
 db.init_db(app)
 register_error_handlers(app)
@@ -93,16 +96,20 @@ def product_details(product_id):
     )
 
 
-# ADM-06 Staff Login & Permission
+# ADM-06 Staff Login & Permission + UI-07 Log In / Log Out
 # Customers and staff use the same login page. Staff go to /admin after logging in.
+# 5 wrong passwords in a row lock the account for 15 minutes (users.try_login).
 @app.route("/login", methods=["GET", "POST"])
 def login():
     error = None
     if request.method == "POST":
-        user = users.check_login(request.form.get("email", ""), request.form.get("password", ""))
+        user, error = users.try_login(request.form.get("email", ""), request.form.get("password", ""))
         if user:
             session.clear()
             session["user_id"] = user.id
+            session.permanent = True  # ends after 30 minutes without activity (see top of file)
+            if user.role == "admin":
+                auth.log_change("Logged in")  # ADM-06: staff logins show in the change log
             # Go back to the page they were trying to open (only pages on this site)
             next_page = request.args.get("next", "")
             if next_page.startswith("/") and not next_page.startswith("//"):
@@ -110,8 +117,8 @@ def login():
             if user.role == "admin":
                 return redirect(url_for("admin_dashboard"))
             return redirect(url_for("browse"))
-        error = "Wrong email or password."
-    return render_template("login.html", error=error)
+    logged_out = request.method == "GET" and request.args.get("logged_out") == "1"
+    return render_template("login.html", error=error, logged_out=logged_out)
 
 @app.route("/register", methods=["GET","POST"])
 def register():
@@ -137,7 +144,7 @@ def account():
     user_id = session.get("user_id")
 
     if not user_id:
-        return redirect(url_for("login"))
+        return redirect(url_for("login", next=request.path))
 
     user = users.check_user(user_id)  
 
@@ -148,10 +155,14 @@ def account():
     return render_template("account.html", user=user)
 
 
+# UI-07: log out ends the session, then shows "You have been logged out." on the login page
 @app.route("/logout", methods=["POST"])
 def logout():
+    user = auth.current_user()
+    if user is not None and user.role == "admin":
+        auth.log_change("Logged out")  # ADM-06
     session.clear()
-    return redirect(url_for("browse"))
+    return redirect(url_for("login", logged_out=1))
 
 
 @app.route("/admin")
@@ -160,7 +171,9 @@ def admin_dashboard():
     # ADM-01: the Products table. The add/edit/delete pages are in routes/admin.py.
     product_list = admin_pages.all_products()
     stock = {p.id: admin_pages.stock_by_size(p) for p in product_list}
-    return render_template("admin.html", products=product_list, stock=stock)
+    # ADM-06: the latest admin changes, with who made them and when
+    return render_template("admin.html", products=product_list, stock=stock,
+                           changes=auth.recent_changes())
 
 
 @app.errorhandler(403)

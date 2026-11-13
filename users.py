@@ -5,6 +5,8 @@ Until the users table is in the database, these sample accounts are used:
     staff1@crazyteez.ca    / staff123      (admin)
     customer@crazyteez.ca  / customer123   (customer)
 """
+from datetime import datetime, timedelta, timezone
+
 from werkzeug.security import check_password_hash, generate_password_hash
 from db import db 
 from models import User
@@ -27,17 +29,74 @@ SAMPLE_USERS = [
 ]
 
 
-def check_login(email, password):
-    """The user with this email and password, or None if either is wrong."""
-    email = email.strip().lower()
+# UI-07 Log In / Log Out: after 5 wrong passwords in a row, the account is locked for 15 minutes.
+MAX_FAILED_LOGINS = 5
+LOCKOUT_MINUTES = 15
+
+WRONG_DETAILS = "Wrong email or password."  # same message for a wrong email or a wrong password
+LOCKED = "Too many wrong passwords. For your security, this account is locked for {minutes} minutes."
+
+
+def _now():
+    return datetime.now(timezone.utc)
+
+
+def _minutes_left(user):
+    """Minutes until the lock ends (rounded up), or 0 if the account isn't locked."""
+    locked_until = user.locked_until
+    if locked_until is None:
+        return 0
+    if locked_until.tzinfo is None:  # some databases hand times back without a time zone
+        locked_until = locked_until.replace(tzinfo=timezone.utc)
+    seconds = (locked_until - _now()).total_seconds()
+    return max(0, -(-int(seconds) // 60))
+
+
+def try_login(email, password):
+    """Checks a login attempt (UI-07). Returns (user, None) if it worked, or (None, error message).
+
+    - Wrong email or wrong password: one general message, so nobody can tell which emails have accounts.
+    - 5 wrong passwords in a row: the account is locked for 15 minutes, even for the right password.
+    - A successful login resets the count.
+    """
+    email = (email or "").strip().lower()
+    if not email or not password:
+        return None, "Please enter your email and password."
+
     user = db.session.scalar(select(User).where(User.email == email))
-    if user and user.check_password(password):
-        return user
-    return None
+    if user is None:
+        return None, WRONG_DETAILS
+
+    minutes = _minutes_left(user)
+    if minutes:
+        return None, LOCKED.format(minutes=minutes)
+
+    if user.check_password(password):
+        user.failed_logins = 0
+        user.locked_until = None
+        db.session.commit()
+        return user, None
+
+    user.failed_logins = (user.failed_logins or 0) + 1
+    if user.failed_logins >= MAX_FAILED_LOGINS:
+        user.failed_logins = 0
+        user.locked_until = _now() + timedelta(minutes=LOCKOUT_MINUTES)
+        db.session.commit()
+        return None, LOCKED.format(minutes=LOCKOUT_MINUTES)
+    db.session.commit()
+    return None, WRONG_DETAILS
+
+
+def check_login(email, password):
+    """The user with this email and password, or None if either is wrong (also None while locked)."""
+    user, _error = try_login(email, password)
+    return user
 
 def check_user(user_id):
-    user = db.session.scalar(select(User).where(user_id == user_id))
-    return user;
+    """The user with this id, or None."""
+    if user_id is None:
+        return None
+    return db.session.get(User, user_id)
 
 def create_user(name:str, email:str, password: str, role: str = "customer"):
     email = email.strip().lower()

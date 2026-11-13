@@ -41,6 +41,20 @@ Sample accounts until the users table is in the database:
 Admin pages: put `@auth.staff_required` under the `@app.route`, and call
 `auth.log_change("what changed")` whenever an admin changes something.
 
+## Customer log in / log out (UI-07)
+
+- Customers and staff share the `/login` page. A wrong email or password shows one general error.
+- 5 wrong passwords in a row lock that account for 15 minutes (`users.try_login`).
+- You're logged out after 30 minutes without opening a page.
+- Staff logins, logouts and every admin change show under **Recent Admin Changes** on `/admin` (ADM-06).
+
+After pulling, update the database once: `flask --app app db upgrade`
+
+## Tests
+
+`pip install -r requirements.txt`, then `python -m pytest -v`.
+Tests use a throwaway SQLite file, so they never touch the Supabase data.
+
 ## Where things go
 
 - `app.py`: routes (which Python function runs for which page)

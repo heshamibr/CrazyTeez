@@ -139,7 +139,7 @@ def account():
     if not user_id:
         return redirect(url_for("login"))
 
-    user = users.check_user(user_id)  # Replace with your existing lookup
+    user = users.check_user(user_id)  
 
     if not user:
         session.clear()

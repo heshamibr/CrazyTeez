@@ -1,0 +1,93 @@
+
+{% extends "base.html" %}
+
+{% block title %}My Account | CrazyTeez{% endblock %}
+
+{% block content %}
+<section class="account-container">
+
+  <div class="account-heading">
+    <h1>My Account</h1>
+    <p>Welcome back, {{ user.name }}!</p>
+  </div>
+
+  <div class="account-layout">
+
+    <aside class="account-sidebar">
+      <h2>Account Menu</h2>
+
+      <nav aria-label="Account navigation">
+        <a href="{{ url_for('account') }}" class="active">
+          My Dashboard
+        </a>
+
+        <a href="#details">My Details</a>
+
+        <a href="#orders">My Orders</a>
+
+        <a href="{{ url_for('browse') }}">
+          Continue Shopping
+        </a>
+      </nav>
+    </aside>
+
+    <div class="account-content">
+
+      <section class="account-card" id="details">
+        <h2>My Details</h2>
+
+        <div class="account-detail">
+          <span>Name</span>
+          <strong>{{ user.name }}</strong>
+        </div>
+
+        {% if user.email is defined and user.email %}
+        <div class="account-detail">
+          <span>Email Address</span>
+          <strong>{{ user.email }}</strong>
+        </div>
+        {% endif %}
+
+        {% if user.role is defined %}
+        <div class="account-detail">
+          <span>Account Type</span>
+          <strong>
+            {% if user.role == "admin" %}
+              Administrator
+            {% else %}
+              Customer
+            {% endif %}
+          </strong>
+        </div>
+        {% endif %}
+      </section>
+
+      <section class="account-card" id="orders">
+        <h2>My Orders</h2>
+
+        <p class="account-muted">
+          Your order history will appear here.
+        </p>
+
+        <a class="account-button"
+           href="{{ url_for('browse') }}">
+          Start Shopping
+        </a>
+      </section>
+
+      <section class="account-card account-logout">
+        <h2>Leaving already?</h2>
+        <p>You can sign out of your account below.</p>
+
+        <form action="{{ url_for('logout') }}" method="post">
+          <button type="submit" class="account-button logout-button">
+            Log Out
+          </button>
+        </form>
+      </section>
+
+    </div>
+  </div>
+
+</section>
+{% endblock %}

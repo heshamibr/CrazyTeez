@@ -105,11 +105,45 @@ def login():
             next_page = request.args.get("next", "")
             if next_page.startswith("/") and not next_page.startswith("//"):
                 return redirect(next_page)
-            if user["role"] == "admin":
+            if user.role == "admin":
                 return redirect(url_for("admin_dashboard"))
             return redirect(url_for("browse"))
         error = "Wrong email or password."
     return render_template("login.html", error=error)
+
+@app.route("/register", methods=["GET","POST"])
+def register():
+    error = None 
+    if request.method == "POST":
+        name = request.form.get("name", "")
+        email = request.form.get("email", "")
+        password = request.form.get("password","")
+        confirm_pasword = request.form.get("confirm_password", "")
+
+        if password != confirm_pasword:
+            error = "Passwords do not match"
+        else:
+            try:
+                users.create_user(name, email, password)
+                return redirect(url_for("login"))
+            except ValueError as e:
+                error = str(e)
+    return render_template("register.html", error =error)
+
+@app.route("/account")
+def account():
+    user_id = session.get("user_id")
+
+    if not user_id:
+        return redirect(url_for("login"))
+
+    user = users.check_user(user_id)  # Replace with your existing lookup
+
+    if not user:
+        session.clear()
+        return redirect(url_for("login"))
+
+    return render_template("account.html", user=user)
 
 
 @app.route("/logout", methods=["POST"])

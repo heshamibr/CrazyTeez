@@ -11,7 +11,11 @@ migrate = Migrate()
 
 
 def init_db(app):
-    app.config["SQLALCHEMY_DATABASE_URI"] = os.environ["SUPABASE_URL"]
+    url = os.environ["SUPABASE_URL"]
+    # requirements.txt installs psycopg (version 3); tell SQLAlchemy to use it instead of psycopg2
+    if url.startswith("postgresql://"):
+        url = "postgresql+psycopg://" + url[len("postgresql://"):]
+    app.config["SQLALCHEMY_DATABASE_URI"] = url
     db.init_app(app)
     migrate.init_app(app, db)
 

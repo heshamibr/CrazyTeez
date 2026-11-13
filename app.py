@@ -105,7 +105,7 @@ def login():
             next_page = request.args.get("next", "")
             if next_page.startswith("/") and not next_page.startswith("//"):
                 return redirect(next_page)
-            if user["role"] == "admin":
+            if user.role == "admin":
                 return redirect(url_for("admin_dashboard"))
             return redirect(url_for("browse"))
         error = "Wrong email or password."

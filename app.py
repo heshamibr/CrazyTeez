@@ -10,6 +10,7 @@ import models  # noqa: F401  (so migrations can see the models)
 import products
 import users
 from errors import register_error_handlers
+from routes import admin as admin_pages
 from routes.admin import bp as admin_bp
 
 load_dotenv()  # reads .env
@@ -121,7 +122,10 @@ def logout():
 @app.route("/admin")
 @auth.staff_required
 def admin_dashboard():
-    return render_template("admin.html")
+    # ADM-01: the Products table. The add/edit/delete pages are in routes/admin.py.
+    product_list = admin_pages.all_products()
+    stock = {p.id: admin_pages.stock_by_size(p) for p in product_list}
+    return render_template("admin.html", products=product_list, stock=stock)
 
 
 @app.errorhandler(403)

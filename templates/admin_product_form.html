@@ -1,0 +1,113 @@
+{% extends "admin_layout.html" %}
+{% set admin_page = "products" %}
+
+{# ADM-01: one form for both "Add product" (product is None) and "Edit product".
+   values = what was typed when the form had mistakes; errors = {field: message}. #}
+{% set heading = ('Edit "' ~ product.name ~ '"') if product else "Add product" %}
+
+{% block title %}{{ heading }} | CrazyTeez{% endblock %}
+
+{# What goes in each box: what was just typed, else the saved product, else empty #}
+{% macro value(field) -%}
+  {%- if field in values -%}{{ values[field] }}
+  {%- elif product -%}{{ product[field] if product[field] is not none else "" }}
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro error(field) %}
+  {% if errors[field] %}<p class="field-error" id="{{ field }}-error">{{ errors[field] }}</p>{% endif %}
+{% endmacro %}
+
+{% block admin_content %}
+  <p class="breadcrumb"><a href="{{ url_for('admin_dashboard') }}">Admin Dashboard</a> / {{ heading }}</p>
+  <h1>{{ heading }}</h1>
+
+  {% if errors %}
+    <p class="form-error" role="alert">Nothing was saved. Fix the {{ errors|length }} marked field{{ "" if errors|length == 1 else "s" }} below.</p>
+  {% endif %}
+
+  <form class="admin-form" method="post" enctype="multipart/form-data" novalidate>
+
+    <label for="sku">Product code</label>
+    <p class="hint" id="sku-hint">Your own short code for this product. Each product needs a different one. Example: TEE-001</p>
+    <input id="sku" name="sku" type="text" maxlength="64" required placeholder="TEE-001"
+           value="{{ value('sku') }}" aria-describedby="sku-hint{% if errors.sku %} sku-error{% endif %}"
+           {% if errors.sku %}aria-invalid="true"{% endif %}>
+    {{ error("sku") }}
+
+    <label for="name">Name</label>
+    <p class="hint" id="name-hint">Up to 30 characters.</p>
+    <input id="name" name="name" type="text" maxlength="30" required
+           value="{{ value('name') }}" aria-describedby="name-hint{% if errors.name %} name-error{% endif %}"
+           {% if errors.name %}aria-invalid="true"{% endif %}>
+    {{ error("name") }}
+
+    <label for="category">Category</label>
+    {% set chosen = value("category") %}
+    <select id="category" name="category" required
+            {% if errors.category %}aria-invalid="true" aria-describedby="category-error"{% endif %}>
+      <option value="">Pick one</option>
+      {% for name in category_names %}
+        <option value="{{ name }}" {% if chosen == name %}selected{% endif %}>{{ name }}</option>
+      {% endfor %}
+    </select>
+    {{ error("category") }}
+
+    <label for="price">Price ($)</label>
+    <input id="price" name="price" type="text" inputmode="decimal" required placeholder="19.99"
+           value="{{ value('price') }}"
+           {% if errors.price %}aria-invalid="true" aria-describedby="price-error"{% endif %}>
+    {{ error("price") }}
+
+    <label for="description">Description <span class="optional">(optional)</span></label>
+    <textarea id="description" name="description" rows="4">{{ value("description") }}</textarea>
+
+    <fieldset class="photo-box">
+      <legend>Photos</legend>
+
+      {% if product and product.images %}
+        <ul class="photo-list">
+          {% for image in product.images %}
+            <li>
+              <img src="{{ image.url }}" alt="{{ image.alt }}">
+              <p class="photo-alt">{{ image.alt }}</p>
+              <label class="remove-photo">
+                <input type="checkbox" name="remove_photo" value="{{ loop.index0 }}"
+                       {% if loop.index0|string in request.form.getlist("remove_photo") %}checked{% endif %}>
+                Remove this photo
+              </label>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">No photos yet.</p>
+      {% endif %}
+
+      <label for="photo">Add a photo <span class="optional">(optional)</span></label>
+      <p class="hint" id="photo-hint">One JPG, PNG or WebP file, up to 5 MB. Save, then add the next one.</p>
+      <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp"
+             aria-describedby="photo-hint{% if errors.photo %} photo-error{% endif %}"
+             {% if errors.photo %}aria-invalid="true"{% endif %}>
+      {{ error("photo") }}
+      {% if errors and not errors.photo %}
+        <p class="hint">If you picked a photo, pick it again. Browsers forget the file when a form has mistakes.</p>
+      {% endif %}
+
+      <label for="photo_alt">Describe the new photo</label>
+      <p class="hint" id="photo_alt-hint">Needed when you add a photo. Screen readers read this out. Example: Black t-shirt with a white spiral print</p>
+      <input id="photo_alt" name="photo_alt" type="text" maxlength="150"
+             value="{{ values.photo_alt if values.photo_alt else '' }}"
+             aria-describedby="photo_alt-hint{% if errors.photo_alt %} photo_alt-error{% endif %}"
+             {% if errors.photo_alt %}aria-invalid="true"{% endif %}>
+      {{ error("photo_alt") }}
+    </fieldset>
+
+    <div class="form-buttons">
+      <button class="admin-button" type="submit">{{ "Save changes" if product else "Add product" }}</button>
+      <a href="{{ url_for('admin_dashboard') }}">Cancel</a>
+      {% if product %}
+        <a class="delete-link" href="{{ url_for('admin.delete_product', product_id=product.id) }}">Delete this product</a>
+      {% endif %}
+    </div>
+  </form>
+{% endblock %}

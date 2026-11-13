@@ -1,102 +1,232 @@
-from flask import Blueprint, jsonify, request, abort, session
-from pydantic import BaseModel
-from schemas import ProductCreate, StockAdjust, ProductUpdate, StockSet
-from models import Product
+"""ADM-01 Manage Products: the staff pages for adding, editing and deleting products.
+
+Every page here is under /admin and only opens for staff (see require_staff below).
+Every change is written to admin_changes.log with who made it (auth.log_change).
+
+    /admin                        product list (the route itself is in app.py)
+    /admin/products/new           add a product
+    /admin/products/<id>/edit     edit a product, add or remove its photos
+    /admin/products/<id>/delete   asks "are you sure?", then deletes
+"""
+from decimal import Decimal, InvalidOperation
+
+from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+
+import auth
+import photos
+import products
 from db import db
-from sqlalchemy import select, update
-from auth import current_user
-
-def parse_json(schema: type[BaseModel]):
-    return schema.model_validate(request.get_json(silent=True))
-
+from models import Product
 
 bp = Blueprint("admin", __name__)
+
+MAX_PRICE = Decimal("99999999.99")  # the most the price column can hold
+
+
 @bp.before_request
 def require_staff():
-    user = current_user()        
-    if not user:
-        abort(401, description="Login required")
-    if user.get("role") != "ADMIN":
-        abort(403, description="Admin access required")
-
-@bp.get("/product/<int:product_id>")
-def get_product_(product_id: int):
-    product = db.get_or_404(Product, product_id)
-    return jsonify(product.to_dict()), 200
+    """Same rule as auth.staff_required, for every page in this file."""
+    user = auth.current_user()
+    if user is None:
+        return redirect(url_for("login", next=request.path))  # not logged in
+    if user.role != "admin":
+        abort(403)  # logged in, but not staff
 
 
-@bp.post("/product")
-def create_product():
-    data = parse_json(ProductCreate)
-    product = Product(**data.model_dump())
+def all_products():
+    """Every product, A to Z, for the dashboard's Products table."""
+    return db.session.scalars(select(Product).order_by(Product.name)).all()
+
+
+def stock_by_size(product):
+    """How many are left per size, all colours added up. e.g. {"S": 8, "M": 16}"""
+    totals = {}
+    for row in product.stock_rows:
+        totals[row.size] = totals.get(row.size, 0) + row.quantity
+    return totals
+
+
+def read_form(product_id=None):
+    """Reads the add/edit form. Returns (values, errors).
+
+    values: what was typed, cleaned up. errors: {field name: message to show under that field}.
+    product_id is the product being edited (None when adding), so its own code isn't called a duplicate.
+    """
+    values = {
+        "sku": request.form.get("sku", "").strip(),
+        "name": request.form.get("name", "").strip(),
+        "category": request.form.get("category", ""),
+        "price": request.form.get("price", "").strip(),
+        "description": request.form.get("description", "").strip(),
+        "photo_alt": request.form.get("photo_alt", "").strip(),
+    }
+    errors = {}
+
+    if not values["sku"]:
+        errors["sku"] = "Enter a product code, for example TEE-001."
+    elif len(values["sku"]) > 64:
+        errors["sku"] = "The product code can be up to 64 characters."
+    else:
+        other = db.session.scalar(select(Product).where(Product.sku == values["sku"]))
+        if other is not None and other.id != product_id:
+            errors["sku"] = f'That code is already used by "{other.name}". Each product needs its own code.'
+
+    if not values["name"]:
+        errors["name"] = "Enter a name."
+    elif len(values["name"]) > 30:
+        errors["name"] = "The name can be up to 30 characters."
+
+    if values["category"] not in products.CATEGORIES.values():
+        errors["category"] = "Pick a category."
+
+    try:
+        price = Decimal(values["price"])
+        if not price.is_finite():
+            raise InvalidOperation
+        if price < 0:
+            errors["price"] = "The price can't be negative."
+        elif price > MAX_PRICE:
+            errors["price"] = "That price is too big."
+        elif price != price.quantize(Decimal("0.01")):
+            errors["price"] = "Use at most 2 decimal places, for example 19.99."
+    except InvalidOperation:
+        errors["price"] = "Enter a price as a number, for example 19.99."
+
+    photo = request.files.get("photo")
+    if photo and photo.filename:
+        if not values["photo_alt"]:
+            errors["photo_alt"] = "Describe the photo, for example: Black t-shirt with a white spiral print."
+        elif len(values["photo_alt"]) > 150:
+            errors["photo_alt"] = "The description can be up to 150 characters."
+
+    return values, errors
+
+
+def upload_chosen_photo(values, errors):
+    """Uploads the photo picked on the form, if any, once everything else is valid.
+
+    Returns {"url", "alt"} for products.images, or None. Adds to errors if the upload is refused.
+    """
+    photo = request.files.get("photo")
+    if errors or not photo or not photo.filename:
+        return None
+    try:
+        return {"url": photos.upload_photo(photo), "alt": values["photo_alt"]}
+    except photos.PhotoError as error:
+        errors["photo"] = str(error)
+        return None
+
+
+def show_form(product, values, errors):
+    # 400 = "the form had mistakes", so the browser doesn't treat it as saved
+    return render_template(
+        "admin_product_form.html", product=product, values=values, errors=errors,
+        category_names=list(products.CATEGORIES.values()),
+    ), (400 if errors else 200)
+
+
+@bp.route("/products/new", methods=["GET", "POST"])
+def add_product():
+    if request.method == "GET":
+        return show_form(None, {}, {})
+
+    values, errors = read_form()
+    new_photo = upload_chosen_photo(values, errors)
+    if errors:
+        return show_form(None, values, errors)
+
+    product = Product(
+        sku=values["sku"], name=values["name"], category=values["category"],
+        price=Decimal(values["price"]), description=values["description"] or None,
+        images=[new_photo] if new_photo else [],
+    )
     db.session.add(product)
-    db.session.commit()
-    return jsonify(product.to_dict()), 201
+    try:
+        db.session.commit()
+    except IntegrityError:  # someone else saved the same product code a moment ago
+        db.session.rollback()
+        if new_photo:
+            photos.delete_photo(new_photo["url"])
+        errors["sku"] = "That code was just taken by another product. Pick a different one."
+        return show_form(None, values, errors)
 
-@bp.put("/product/<int:product_id>")
-def update_product(product_id: int):
-    data = parse_json(ProductUpdate)
+    auth.log_change(f'Added product {product.id} "{product.name}" (code {product.sku}, '
+                    f'{product.category}, ${product.price:.2f}, {len(product.images)} photo(s))')
+    flash(f'Added "{product.name}". You can add more photos below.')
+    return redirect(url_for("admin.edit_product", product_id=product.id))
+
+
+@bp.route("/products/<int:product_id>/edit", methods=["GET", "POST"])
+def edit_product(product_id):
     product = db.get_or_404(Product, product_id)
+    if request.method == "GET":
+        return show_form(product, {}, {})
 
-    for field, value in data.model_dump(exclude_unset=True).items():
-        setattr(product, field, value)
+    values, errors = read_form(product_id=product.id)
+    new_photo = upload_chosen_photo(values, errors)
+    if errors:
+        return show_form(product, values, errors)
 
-    db.session.commit()
-    return jsonify(product.to_dict), 200
+    # Work out what changed, for the log
+    changes = []
+    new = {
+        "sku": values["sku"], "name": values["name"], "category": values["category"],
+        "price": Decimal(values["price"]), "description": values["description"] or None,
+    }
+    for field, label in [("sku", "code"), ("name", "name"), ("category", "category"), ("price", "price")]:
+        old = getattr(product, field)
+        if old != new[field]:
+            changes.append(f"{label} {old} -> {new[field]}")
+            setattr(product, field, new[field])
+    if (product.description or None) != new["description"]:
+        changes.append("description changed")
+        product.description = new["description"]
 
-@bp.delete("/product/<int:product_id>")
-def delete_product(product_id: int):
+    # Photos: drop the ticked ones, then add the new one at the end
+    remove = {int(n) for n in request.form.getlist("remove_photo") if n.isdigit()}
+    kept = [image for n, image in enumerate(product.images) if n not in remove]
+    removed = [image for n, image in enumerate(product.images) if n in remove]
+    if removed:
+        changes.append(f"removed {len(removed)} photo(s)")
+    if new_photo:
+        kept.append(new_photo)
+        changes.append("added a photo")
+    if removed or new_photo:
+        product.images = kept  # a new list, so the database notices the change
+
+    if not changes:
+        flash("Nothing was changed.")
+        return redirect(url_for("admin.edit_product", product_id=product.id))
+
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        if new_photo:
+            photos.delete_photo(new_photo["url"])
+        errors["sku"] = "That code was just taken by another product. Pick a different one."
+        return show_form(product, values, errors)
+
+    for image in removed:
+        photos.delete_photo(image["url"])
+    auth.log_change(f'Edited product {product.id} "{product.name}": ' + ", ".join(changes))
+    flash(f'Saved "{product.name}".')
+    return redirect(url_for("admin.edit_product", product_id=product.id))
+
+
+@bp.route("/products/<int:product_id>/delete", methods=["GET", "POST"])
+def delete_product(product_id):
     product = db.get_or_404(Product, product_id)
-    db.session.delete(product)
-    return "", 204
+    if request.method == "GET":
+        return render_template("admin_product_delete.html", product=product)
 
-@bp.get("/product/<int:product_id>/stock")
-def get_product_stock(product_id: int):
-    product = db.get_or_404(Product, product_id)
-    return {
-        "name":product.name,
-        "stock":product.stock
-    }, 200
-
-@bp.post("/product/<int:product_id>/adjust")
-def adjust_product_stock(product_id:int):
-    data = parse_json(StockAdjust)
-
-    row = db.session.execute(
-        update(Product)
-        .where(Product.id == product_id, Product.stock + data.quantity >= 0)
-        .values(stock=Product.stock + data.quantity)
-        .returning(Product.stock)
-    ).first()
-
-    if row is None:
-        current = db.session.scalar(select(Product.stock).where(Product.id == product_id))
-        if current is None:
-            abort(404, description="Product not found")
-        abort(409, description=f"Insufficient stock: {current} available")
-
+    name, sku, images = product.name, product.sku, list(product.images)
+    db.session.delete(product)  # its stock rows go with it
     db.session.commit()
-
-    new_stock = row.stock
-    return jsonify(
-        id=product_id,
-        previous_stock=new_stock - data.quantity,
-        change=data.quantity,
-        stock=new_stock,
-    ), 200
-
-@bp.put("/product/<int:product_id>/stock")
-def set_product_stock(product_id:int):
-    data = parse_json(StockSet)
-    product = db.get_or_404(Product, product_id)
-
-    previous = product.stock
-    product.stock = data.stock
-    db.session.commit()
-
-    return jsonify(
-        id=product.id,
-        name=product.name,
-        previous_stock=previous,
-        stock=product.stock,
-    ), 200
+    for image in images:
+        photos.delete_photo(image["url"])
+    auth.log_change(f'Deleted product {product_id} "{name}" (code {sku})')
+    flash(f'Deleted "{name}".')
+    return redirect(url_for("admin_dashboard"))

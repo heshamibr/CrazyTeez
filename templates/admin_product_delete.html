@@ -1,0 +1,23 @@
+{% extends "admin_layout.html" %}
+{% set admin_page = "products" %}
+
+{% block title %}Delete "{{ product.name }}" | CrazyTeez{% endblock %}
+
+{# ADM-01: asks before deleting, so one wrong click can't remove a product #}
+{% block admin_content %}
+  <p class="breadcrumb"><a href="{{ url_for('admin_dashboard') }}">Admin Dashboard</a> / Delete product</p>
+
+  <section class="confirm-box" aria-labelledby="confirm-heading">
+    <h1 id="confirm-heading">Delete "{{ product.name }}"?</h1>
+    <p>
+      This removes the product (code {{ product.sku }}), its stock numbers and its
+      {{ product.images|length }} photo{{ "" if product.images|length == 1 else "s" }}.
+      <strong>It can't be undone.</strong>
+    </p>
+
+    <form method="post" class="form-buttons">
+      <button class="admin-button danger" type="submit">Yes, delete it</button>
+      <a href="{{ url_for('admin_dashboard') }}">Cancel</a>
+    </form>
+  </section>
+{% endblock %}

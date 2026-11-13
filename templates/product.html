@@ -14,7 +14,7 @@
   <section class="gallery" aria-label="Product photos">
     {# Tries the product's photo. If it's missing, onerror swaps in the "No photo yet" picture. #}
     {% if images %}
-      <img class="main-image" src="{{ url_for('static', filename=images[image_number].url) }}"
+      <img class="main-image" src="{{ images[image_number].url }}"
            alt="{{ images[image_number].alt }}"
            onerror="this.onerror=null; this.src='{{ url_for('static', filename='no-photo.svg') }}'; this.alt='No photo yet';">
 
@@ -25,7 +25,7 @@
             <li>
               <a href="{{ url_for('product_details', product_id=product.id, colour=colour, image=loop.index0) }}"
                  {% if loop.index0 == image_number %}aria-current="true"{% endif %}>
-                <img src="{{ url_for('static', filename=image.url) }}" alt="{{ image.alt }}"
+                <img src="{{ image.url }}" alt="{{ image.alt }}"
                      onerror="this.onerror=null; this.src='{{ url_for('static', filename='no-photo.svg') }}'; this.alt='No photo yet';">
               </a>
             </li>
@@ -41,6 +41,11 @@
   <section class="product-info">
     <h1>{{ product.name }}</h1>
     <p class="price">${{ "%.2f"|format(product.price) }}</p>
+
+    {% if not colours %}
+      {# Staff added the product but haven't set its stock yet (ADM-03), so there is nothing to pick #}
+      <p class="empty-message">Not available yet. Check back soon.</p>
+    {% else %}
 
     {# Colours are links, so picking one reloads the page with that colour's photos and stock #}
     <h2 class="option-label">Colour: <span class="chosen">{{ colour }}</span></h2>
@@ -73,17 +78,21 @@
     <button class="add-to-cart" type="button" disabled>Add to Cart</button>
     <p class="muted small">The cart is coming in Sprint 2.</p>
 
+    {% endif %}
+
     <section class="description-box" aria-labelledby="description-heading">
       <h2 id="description-heading">Description</h2>
       <p>{{ product.description }}</p>
-      <p class="stock-line">
-        <strong>Stock ({{ colour }}):</strong>
-        {% for size, left in stock.items() %}
-          <span class="stock-item {% if left == 0 %}sold-out-text{% endif %}">
-            {{ size }}: {{ left if left > 0 else "Sold out" }}
-          </span>
-        {% endfor %}
-      </p>
+      {% if colours %}
+        <p class="stock-line">
+          <strong>Stock ({{ colour }}):</strong>
+          {% for size, left in stock.items() %}
+            <span class="stock-item {% if left == 0 %}sold-out-text{% endif %}">
+              {{ size }}: {{ left if left > 0 else "Sold out" }}
+            </span>
+          {% endfor %}
+        </p>
+      {% endif %}
     </section>
   </section>
 

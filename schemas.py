@@ -1,3 +1,5 @@
+# FILE UNUSED: nothing imports this file anymore. It checked the input for the old JSON admin
+# routes, which were replaced by the HTML staff pages in routes/admin.py (ADM-01, ADM-03).
 from pydantic import BaseModel, Field, ConfigDict, field_validator
 from decimal import Decimal
 

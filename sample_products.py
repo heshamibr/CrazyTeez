@@ -1,3 +1,5 @@
+# FILE UNUSED: nothing imports this file anymore. The store pages now read products from the
+# database (see products.py). These 12 samples were not loaded into the database.
 """Sample products, used until the real products table in the database is ready.
 
 The pages only rely on these keys, so the database version must return the same shape:

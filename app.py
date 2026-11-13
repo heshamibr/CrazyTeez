@@ -71,8 +71,9 @@ def product_details(product_id):
     colours = list(product["stock"])  # e.g. ["Black", "Red", "Purple"]
     colour = request.args.get("colour")
     if colour not in colours:
-        colour = colours[0]  # first colour unless one was picked
-    stock = product["stock"][colour]  # e.g. {"S": 3, "M": 0, "L": 8, "XL": 2}
+        colour = colours[0] if colours else None  # first colour unless one was picked
+    # e.g. {"S": 3, "M": 0, "L": 8, "XL": 2}. Empty when staff haven't set any stock yet (ADM-03).
+    stock = product["stock"][colour] if colours else {}
 
     # ?image= picks which photo is shown big (when a product has more than one)
     images = product["images"]

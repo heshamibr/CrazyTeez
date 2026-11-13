@@ -1,3 +1,4 @@
+# FILE UNUSED: nothing imports this file and it was never connected to the app in app.py.
 from flask import Blueprint, render_template
 
 import db

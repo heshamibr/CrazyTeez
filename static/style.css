@@ -406,6 +406,174 @@ main {
 }
 .sold-out-text { color: #888; }
 
+
+/* =========================
+   CrazyTeez Account Page
+   ========================= */
+
+.account-container {
+  max-width: 1100px;
+  margin: 40px auto;
+  padding: 0 24px 48px;
+}
+
+.account-heading {
+  margin-bottom: 30px;
+}
+
+.account-heading h1 {
+  margin-bottom: 8px;
+  font-size: 2rem;
+}
+
+.account-heading p {
+  color: #666;
+  margin: 0;
+}
+
+.account-layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.account-sidebar,
+.account-card {
+  background: #fff;
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+  padding: 24px;
+}
+
+.account-sidebar h2,
+.account-card h2 {
+  font-size: 1.2rem;
+  margin: 0 0 20px;
+}
+
+.account-sidebar nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.account-sidebar nav a {
+  display: block;
+  padding: 11px 12px;
+  border-radius: 7px;
+  text-decoration: none;
+  color: #333;
+  transition: background 0.2s, color 0.2s;
+}
+
+.account-sidebar nav a:hover,
+.account-sidebar nav a:focus-visible {
+  background: #f2f2f2;
+}
+
+.account-sidebar nav a.active {
+  background: #171717;
+  color: #fff;
+}
+
+.account-content {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.account-detail {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 15px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.account-detail:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.account-detail span {
+  color: #666;
+}
+
+.account-detail strong {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.account-muted {
+  color: #666;
+  line-height: 1.6;
+  margin-bottom: 20px;
+}
+
+.account-button {
+  display: inline-block;
+  border: none;
+  border-radius: 7px;
+  padding: 11px 18px;
+  background: #171717;
+  color: #fff;
+  text-decoration: none;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.account-button:hover {
+  background: #444;
+}
+
+.account-button:focus-visible {
+  outline: 3px solid #777;
+  outline-offset: 3px;
+}
+
+.logout-button {
+  background: #b42318;
+}
+
+.logout-button:hover {
+  background: #8f1c13;
+}
+
+.account-logout p {
+  color: #666;
+  line-height: 1.6;
+}
+
+@media (max-width: 700px) {
+  .account-container {
+    margin-top: 24px;
+    padding: 0 16px 32px;
+  }
+
+  .account-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .account-sidebar,
+  .account-card {
+    padding: 18px;
+  }
+
+  .account-sidebar nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .account-detail {
+    align-items: flex-start;
+  }
+}
+
+
 /* ----- Small screens ----- */
 @media (max-width: 700px) {
   .site-header { flex-wrap: wrap; padding: 12px 16px; }
@@ -417,3 +585,5 @@ main {
   .product-layout { grid-template-columns: 1fr; gap: 20px; }
   .thumbnails a { width: 72px; }
 }
+
+

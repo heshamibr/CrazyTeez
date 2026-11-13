@@ -20,12 +20,19 @@
 
     <nav class="header-links" aria-label="Account and cart">
       {% if user %}
-        {% if user.role == "admin" %}<a href="{{ url_for('admin_dashboard') }}">Admin</a>{% endif %}
-        <span>Signed in: {{ user.name }}{% if user.role == "admin" %} (Admin){% endif %}</span>
+        {% if user.role == "admin" %}
+          <a href="{{ url_for('admin_dashboard') }}">Admin</a>
+        {% endif %}
+
+        <a href="{{ url_for('account') }}">My Account</a>
+
+        <span>Signed in: {{ user.name }}</span>
+
         <form action="{{ url_for('logout') }}" method="post">
           <button class="link-button" type="submit">Log out</button>
         </form>
       {% else %}
+        <a href="{{ url_for('login') }}">Log in</a>
         <a href="{{ url_for('login') }}">Account</a>
       {% endif %}
       <a href="#">Cart</a>

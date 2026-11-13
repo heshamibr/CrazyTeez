@@ -24,7 +24,7 @@ def current_user():
     if user_id is None:
         return None
     user = db.session.get(User, user_id)
-    if user is None or not user.is_active:
+    if user is None:
         session.clear()
         return None
     return user

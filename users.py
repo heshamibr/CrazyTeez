@@ -5,10 +5,11 @@ Until the users table is in the database, these sample accounts are used:
     staff1@crazyteez.ca    / staff123      (admin)
     customer@crazyteez.ca  / customer123   (customer)
 """
-from werkzeug.security import check_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 from db import db 
 from models import User
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 
 SAMPLE_USERS = [
     {
@@ -33,3 +34,31 @@ def check_login(email, password):
     if user and user.check_password(password):
         return user
     return None
+
+def check_user(user_id):
+    user = db.session.scalar(select(User).where(user_id == user_id))
+    return user;
+
+def create_user(name:str, email:str, password: str, role: str = "customer"):
+    email = email.strip().lower()
+    if not name or not email or not password:
+        raise ValueError("email and password are required")
+
+    if len(password) < 8:
+        raise ValueError("password must be at least 8 characters")
+
+    existing_user = db.session.scalar(select(User).where(User.email == email))
+    if existing_user:
+        raise ValueError("An account with this email already exists")
+
+    passwordhash = generate_password_hash(
+        password,
+        method="scrypt"
+    )
+    user = User(name=name, email=email, password_hash=passwordhash, role=role)
+    try:
+        db.session.add(user)
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        raise

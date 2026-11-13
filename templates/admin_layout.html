@@ -10,8 +10,9 @@
     <ul>
       <li><a href="{{ url_for('admin_dashboard') }}" {% if admin_page == "dashboard" %}aria-current="page"{% endif %}>Dashboard</a></li>
       <li><a href="{{ url_for('admin_dashboard') }}#products" {% if admin_page == "products" %}aria-current="page"{% endif %}>Products</a></li>
-      {# Not built yet: these belong to other stories (ADM-03 stock comes next; orders and reports are later sprints) #}
-      <li><span class="not-built">Inventory <small>(not built yet)</small></span></li>
+      {# ADM-03: stock is set on each product's Edit page, reached from the Products table #}
+      <li><a href="{{ url_for('admin_dashboard') }}#products">Inventory</a></li>
+      {# Not built yet: these belong to later stories (orders, reports) #}
       <li><span class="not-built">Orders <small>(not built yet)</small></span></li>
       <li><span class="not-built">Reports <small>(not built yet)</small></span></li>
     </ul>

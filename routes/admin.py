@@ -1,11 +1,12 @@
-"""ADM-01 Manage Products: the staff pages for adding, editing and deleting products.
+"""ADM-01 Manage Products and ADM-03 Manage Inventory: the staff pages.
 
 Every page here is under /admin and only opens for staff (see require_staff below).
 Every change is written to admin_changes.log with who made it (auth.log_change).
 
     /admin                        product list (the route itself is in app.py)
     /admin/products/new           add a product
-    /admin/products/<id>/edit     edit a product, add or remove its photos
+    /admin/products/<id>/edit     edit a product, add or remove its photos, see its stock grid
+    /admin/products/<id>/stock    save the stock grid (ADM-03)
     /admin/products/<id>/delete   asks "are you sure?", then deletes
 """
 from decimal import Decimal, InvalidOperation
@@ -18,11 +19,12 @@ import auth
 import photos
 import products
 from db import db
-from models import Product
+from models import Product, ProductStock
 
 bp = Blueprint("admin", __name__)
 
 MAX_PRICE = Decimal("99999999.99")  # the most the price column can hold
+MAX_STOCK = 1_000_000  # the most one box in the stock grid accepts
 
 
 @bp.before_request
@@ -45,7 +47,16 @@ def stock_by_size(product):
     totals = {}
     for row in product.stock_rows:
         totals[row.size] = totals.get(row.size, 0) + row.quantity
-    return totals
+    # Same left-to-right order as the grid: S, M, L, XL, One Size
+    return {size: totals[size] for size in products.SIZES if size in totals}
+
+
+def stock_grid(product):
+    """The product's stock as {colour: {size: how many left}}. Combinations it isn't sold in are missing."""
+    grid = {}
+    for row in product.stock_rows:
+        grid.setdefault(row.colour, {})[row.size] = row.quantity
+    return grid
 
 
 def read_form(product_id=None):
@@ -119,12 +130,18 @@ def upload_chosen_photo(values, errors):
         return None
 
 
-def show_form(product, values, errors):
+def show_form(product, values, errors, stock_typed=None, stock_errors=None):
+    """The add/edit page. stock_typed and stock_errors are only set when the stock grid had mistakes:
+    what was typed in each box {"colourNumber_sizeNumber": text}, and which boxes are wrong."""
+    stock_errors = stock_errors or {}
     # 400 = "the form had mistakes", so the browser doesn't treat it as saved
     return render_template(
         "admin_product_form.html", product=product, values=values, errors=errors,
         category_names=list(products.CATEGORIES.values()),
-    ), (400 if errors else 200)
+        sizes=products.SIZES, colours=products.COLOURS,
+        stock=stock_grid(product) if product else {},
+        stock_typed=stock_typed, stock_errors=stock_errors,
+    ), (400 if errors or stock_errors else 200)
 
 
 @bp.route("/products/new", methods=["GET", "POST"])
@@ -214,6 +231,54 @@ def edit_product(product_id):
     auth.log_change(f'Edited product {product.id} "{product.name}": ' + ", ".join(changes))
     flash(f'Saved "{product.name}".')
     return redirect(url_for("admin.edit_product", product_id=product.id))
+
+
+@bp.post("/products/<int:product_id>/stock")
+def set_stock(product_id):
+    """ADM-03: saves the stock grid on the edit page.
+
+    Each box is one colour + size. A number = how many are left (0 = sold out).
+    An empty box = the product isn't sold in that colour and size at all.
+    """
+    product = db.get_or_404(Product, product_id)
+
+    # Read every box: wanted = {(colour, size): number}
+    wanted, typed, stock_errors = {}, {}, {}
+    for c, colour in enumerate(products.COLOURS):
+        for s, size in enumerate(products.SIZES):
+            text = request.form.get(f"stock_{c}_{s}", "").strip()
+            typed[f"{c}_{s}"] = text
+            if text == "":
+                continue
+            if not text.isdecimal() or int(text) > MAX_STOCK:
+                stock_errors[f"{c}_{s}"] = f"{colour}, {size}"
+            else:
+                wanted[(colour, size)] = int(text)
+    if stock_errors:
+        return show_form(product, {}, {}, stock_typed=typed, stock_errors=stock_errors)
+
+    # Compare with what is saved, and change only what is different
+    changes = []
+    saved = {(row.colour, row.size): row for row in product.stock_rows}
+    for key, row in saved.items():
+        if key not in wanted:
+            changes.append(f"{key[0]} {key[1]} removed (was {row.quantity})")
+            db.session.delete(row)
+        elif row.quantity != wanted[key]:
+            changes.append(f"{key[0]} {key[1]} {row.quantity} -> {wanted[key]}")
+            row.quantity = wanted[key]
+    for key, quantity in wanted.items():
+        if key not in saved:
+            changes.append(f"{key[0]} {key[1]} added ({quantity})")
+            product.stock_rows.append(ProductStock(colour=key[0], size=key[1], quantity=quantity))
+
+    if changes:
+        db.session.commit()
+        auth.log_change(f'Set stock of product {product.id} "{product.name}": ' + ", ".join(changes))
+        flash(f'Saved stock for "{product.name}".')
+    else:
+        flash("No stock numbers were changed.")
+    return redirect(url_for("admin.edit_product", product_id=product.id) + "#stock")
 
 
 @bp.route("/products/<int:product_id>/delete", methods=["GET", "POST"])

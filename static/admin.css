@@ -224,6 +224,48 @@
   color: #8a1c1c;
 }
 
+/* ----- ADM-03 stock grid (on the edit page) ----- */
+.stock-section {
+  max-width: 640px;
+  padding: 20px 24px 24px;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+.stock-section .hint {
+  margin: 6px 0 14px;
+  color: #444;
+}
+.stock-scroll { overflow-x: auto; }
+.stock-grid { border-collapse: collapse; }
+.stock-grid th,
+.stock-grid td {
+  padding: 4px 6px;
+  text-align: left;
+}
+.stock-grid thead th {
+  padding-bottom: 8px;
+  border-bottom: 2px solid #111;
+}
+.stock-grid tbody th {
+  padding-right: 16px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+/* Colours the product is sold in stand out */
+.stock-grid tr.in-use th { font-weight: 700; }
+.stock-grid input {
+  width: 76px;
+  padding: 6px 8px;
+  font: inherit;
+  border: 1.5px solid #222;
+  border-radius: 6px;
+}
+.stock-grid input[aria-invalid="true"] {
+  border-color: #b42318;
+  background: #fdecec;
+}
+
 /* ----- "Are you sure?" page ----- */
 .confirm-box {
   max-width: 560px;

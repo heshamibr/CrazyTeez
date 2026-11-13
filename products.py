@@ -13,6 +13,12 @@ CATEGORIES = {
     "accessories": "Accessories",
 }
 
+# The sizes and colours a product can come in. Same lists as the store filter (templates/filters.html),
+# so everything staff set up in the stock grid (ADM-03) can be filtered by shoppers.
+SIZES = ["S", "M", "L", "XL", "One Size"]
+COLOURS = ["Black", "Red", "Purple", "Cream", "Navy", "White",
+           "Grey", "Green", "Olive", "Blue", "Orange", "Natural"]
+
 
 def get_products(category=None):
     """Products in one category (e.g. "Hoodies"), or every product if category is None."""

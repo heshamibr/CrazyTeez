@@ -110,4 +110,64 @@
       {% endif %}
     </div>
   </form>
+
+  {# ADM-03 Manage Inventory: stock per colour and size. Its own form with its own Save button. #}
+  <section class="stock-section" id="stock" aria-labelledby="stock-heading">
+    <h2 id="stock-heading">Stock</h2>
+
+    {% if not product %}
+      <p class="muted">Add the product first. Then you can set how many are left in each colour and size.</p>
+    {% else %}
+      <p class="hint" id="stock-hint">
+        Type how many are left in each colour and size. <strong>0</strong> shows as "Sold out" in the store.
+        Leave a box <strong>empty</strong> if the product isn't sold in that colour and size at all.
+      </p>
+
+      {% if stock_errors %}
+        <p class="form-error" role="alert">
+          No stock was saved. Use whole numbers from 0 to 1,000,000. Fix:
+          {{ stock_errors.values()|join("; ") }}.
+        </p>
+      {% endif %}
+
+      <form method="post" action="{{ url_for('admin.set_stock', product_id=product.id) }}" novalidate>
+        <div class="stock-scroll">
+          <table class="stock-grid" aria-describedby="stock-hint">
+            <thead>
+              <tr>
+                <th scope="col">Colour</th>
+                {% for size in sizes %}<th scope="col">{{ size }}</th>{% endfor %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for colour in colours %}
+                {% set c = loop.index0 %}
+                <tr {% if colour in stock %}class="in-use"{% endif %}>
+                  <th scope="row">{{ colour }}</th>
+                  {% for size in sizes %}
+                    {% set box = c ~ "_" ~ loop.index0 %}
+                    {# What goes in the box: what was just typed (if the grid had a mistake), else the saved number #}
+                    {% if stock_typed is not none %}
+                      {% set shown = stock_typed.get(box, "") %}
+                    {% else %}
+                      {% set shown = stock.get(colour, {}).get(size, "") %}
+                    {% endif %}
+                    <td>
+                      <input type="text" inputmode="numeric" name="stock_{{ box }}" value="{{ shown }}"
+                             aria-label="{{ colour }}, {{ size }}"
+                             {% if box in stock_errors %}aria-invalid="true"{% endif %}>
+                    </td>
+                  {% endfor %}
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="form-buttons">
+          <button class="admin-button" type="submit">Save stock</button>
+        </div>
+      </form>
+    {% endif %}
+  </section>
 {% endblock %}

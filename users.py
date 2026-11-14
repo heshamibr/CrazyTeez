@@ -91,6 +91,7 @@ def check_user(user_id):
 
 def create_user(name:str, email:str, password: str, role: str = "customer"):
     email = email.strip().lower()
+    name = name.strip()
     if not name or not email or not password:
         raise ValueError("email and password are required")
 

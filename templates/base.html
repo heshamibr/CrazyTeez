@@ -35,7 +35,7 @@
         <a href="{{ url_for('login') }}">Log in</a>
         <a href="{{ url_for('login') }}">Account</a>
       {% endif %}
-      <a href="#">Cart</a>
+      <a href="{{ url_for('cart.view_cart') }}">Cart{% if cart_count %} ({{ cart_count }}){% endif %}</a>
     </nav>
   </header>
 

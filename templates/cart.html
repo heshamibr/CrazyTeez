@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}Your Cart | CrazyTeez{% endblock %}
+
+{% block content %}
+<h1>Your Cart</h1>
+
+{# Messages about what the shopper just did (added, removed, ...) #}
+{% for category, message in get_flashed_messages(with_categories=true) %}
+  <p class="cart-message {{ category }}" role="status">{{ message }}</p>
+{% endfor %}
+
+{# Messages about things that changed since the item was added (sold out, less stock) #}
+{% for notice in notices %}
+  <p class="cart-message notice" role="status">{{ notice }}</p>
+{% endfor %}
+
+{% if not lines %}
+  <p class="empty-message">
+    Your cart is empty.
+    <a href="{{ url_for('browse') }}">Keep shopping</a>
+  </p>
+{% else %}
+
+  <div class="cart-table-wrap">
+    <table class="cart-table">
+      <caption class="visually-hidden">Items in your cart</caption>
+      <thead>
+        <tr>
+          <th scope="col">Item</th>
+          <th scope="col">Price</th>
+          <th scope="col">Quantity</th>
+          <th scope="col">Total</th>
+          <th scope="col"><span class="visually-hidden">Remove</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for line in lines %}
+        <tr>
+          <th scope="row" class="cart-item">
+            <a href="{{ url_for('product_details', product_id=line.product_id, colour=line.colour) }}">
+              {% if line.image %}
+                <img src="{{ line.image.url }}" alt="{{ line.image.alt }}"
+                     onerror="this.onerror=null; this.src='{{ url_for('static', filename='no-photo.svg') }}'; this.alt='No photo yet';">
+              {% else %}
+                <img src="{{ url_for('static', filename='no-photo.svg') }}" alt="No photo yet">
+              {% endif %}
+            </a>
+            <div>
+              <a class="cart-item-name" href="{{ url_for('product_details', product_id=line.product_id, colour=line.colour) }}">{{ line.name }}</a>
+              <p class="muted small">Colour: {{ line.colour }} &middot; Size: {{ line.size }}</p>
+            </div>
+          </th>
+          <td>${{ "%.2f"|format(line.unit_price) }}</td>
+          <td>
+            <form class="cart-quantity-form" action="{{ url_for('cart.update') }}" method="post">
+              <input type="hidden" name="product_id" value="{{ line.product_id }}">
+              <input type="hidden" name="colour" value="{{ line.colour }}">
+              <input type="hidden" name="size" value="{{ line.size }}">
+              <label class="visually-hidden" for="qty-{{ loop.index }}">Quantity for {{ line.name }}, {{ line.colour }}, {{ line.size }}</label>
+              <input class="quantity" id="qty-{{ loop.index }}" name="quantity" type="number"
+                     value="{{ line.quantity }}" min="0" max="{{ line.max_quantity }}" required>
+              <button class="cart-button" type="submit">Update</button>
+            </form>
+          </td>
+          <td>${{ "%.2f"|format(line.line_total) }}</td>
+          <td>
+            <form action="{{ url_for('cart.remove') }}" method="post">
+              <input type="hidden" name="product_id" value="{{ line.product_id }}">
+              <input type="hidden" name="colour" value="{{ line.colour }}">
+              <input type="hidden" name="size" value="{{ line.size }}">
+              <button class="cart-button" type="submit"
+                      aria-label="Remove {{ line.name }}, {{ line.colour }}, {{ line.size }} from your cart">Remove</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <section class="cart-summary" aria-label="Cart summary">
+    <p class="cart-subtotal"><span>Subtotal</span> <strong>${{ "%.2f"|format(subtotal) }}</strong></p>
+    {# Checkout is next sprint: its button goes here #}
+    <a href="{{ url_for('browse') }}">Continue shopping</a>
+  </section>
+
+{% endif %}
+{% endblock %}

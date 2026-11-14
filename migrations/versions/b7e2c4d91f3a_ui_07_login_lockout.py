@@ -17,7 +17,6 @@ depends_on = None
 
 
 def upgrade():
-    # Only adds two columns. Existing accounts start unlocked with 0 wrong tries.
     with op.batch_alter_table('users') as batch_op:
         batch_op.add_column(sa.Column(
             'failed_logins', sa.Integer(), server_default='0', nullable=False,

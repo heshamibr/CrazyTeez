@@ -1,23 +1,18 @@
-"""Shared test setup. Tests use a throwaway SQLite file, never the team's Supabase database.
-
-Run from the project folder with:  python -m pytest -v
-"""
 import os
 import sys
 import tempfile
 
 import pytest
 
-# Must be set before app.py is imported: db.py reads SUPABASE_URL when the app starts
 _db_file = os.path.join(tempfile.mkdtemp(), "test.sqlite")
 os.environ["SUPABASE_URL"] = "sqlite:///" + _db_file
 os.environ.setdefault("SECRET_KEY", "test-secret")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from app import app as flask_app  # noqa: E402
-import auth  # noqa: E402
-import users  # noqa: E402
-from db import db  # noqa: E402
+from app import app as flask_app
+import auth
+import users
+from db import db
 
 CUSTOMER = ("Sam Customer", "customer@crazyteez.ca", "customer123")
 OTHER = ("Alex Other", "alex@example.com", "alexpass123")

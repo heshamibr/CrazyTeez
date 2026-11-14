@@ -76,7 +76,6 @@ class User(db.Model):
     role = db.Column(db.String(20), nullable=False, default="customer", server_default="customer")
     created_at = db.Column(db.DateTime(timezone=True), server_default=db.func.now(), nullable=False)
 
-    # UI-07: lock the login for 15 minutes after 5 wrong passwords in a row (see users.try_login)
     failed_logins = db.Column(
         db.Integer, nullable=False, server_default="0",
         comment="Wrong passwords in a row since the last successful login",

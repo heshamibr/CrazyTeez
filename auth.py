@@ -52,10 +52,6 @@ def log_change(description):
 
 
 def recent_changes(limit=10):
-    """The newest admin changes first, for the dashboard (ADM-06).
-
-    Each one is {"when": "2026-11-13 18:40", "who": "staff1@crazyteez.ca", "what": "Logged in"}.
-    """
     try:
         with open(LOG_FILE, encoding="utf-8") as log:
             lines = [line.rstrip("\n") for line in log if line.strip()]
@@ -63,7 +59,7 @@ def recent_changes(limit=10):
         return []
     changes = []
     for line in reversed(lines[-limit:]):
-        parts = line.split("  ", 2)  # log_change separates the three parts with two spaces
+        parts = line.split("  ", 2)
         if len(parts) == 3:
             changes.append({"when": parts[0], "who": parts[1], "what": parts[2]})
     return changes

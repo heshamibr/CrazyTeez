@@ -145,7 +145,6 @@ a { color: inherit; }
   border: 1px solid #f3b6b6;
   border-radius: 6px;
 }
-/* UI-07: "You have been logged out." */
 .form-success {
   padding: 10px 12px;
   color: #1d5e2c;

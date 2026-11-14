@@ -1,11 +1,3 @@
-"""UI-07 Log In / Log Out (Areel), plus the ADM-06 change log. Run with:  python -m pytest -v
-
-UI-07 acceptance criteria (G1-Product Backlog):
-  1. Correct email and password logs in.
-  2. Wrong details show one general error.
-  3. Log out ends the session.
-  Conversation: lock login for 15 minutes after 5 failed tries.
-"""
 from datetime import datetime, timedelta, timezone
 
 from conftest import CUSTOMER, OTHER, STAFF, login
@@ -23,7 +15,6 @@ def get_user(app, email):
         return db.session.scalar(select(User).where(User.email == email))
 
 
-# ---- 1. Correct email and password logs in ----
 def test_login_page_has_labelled_fields(client):
     r = client.get("/login")
     assert r.status_code == 200
@@ -53,24 +44,23 @@ def test_login_never_redirects_to_another_site(client):
 
 
 def test_new_account_from_sign_up_can_log_in(client):
-    # Works with Humza's UI-05 Account Creation
+  
     client.post("/register", data={"name": "New Person", "email": "new@example.com",
                                    "password": "newpass123", "confirm_password": "newpass123"})
     assert b"Signed in: New Person" in login(client, "new@example.com", "newpass123").data
 
 
 def test_account_page_shows_the_logged_in_customer(client):
-    # Bug fix: My Account used to show the first account in the database to everyone
+  
     login(client, OTHER[1], OTHER[2])
     page = client.get("/account").data
     assert b"alex@example.com" in page and b"customer@crazyteez.ca" not in page
 
 
-# ---- 2. Wrong details show one general error ----
 def test_wrong_password_shows_general_error(client):
     r = login(client, EMAIL, "wrong-password")
     assert WRONG in r.data
-    assert client.get("/account").status_code == 302  # not logged in
+    assert client.get("/account").status_code == 302
 
 
 def test_unknown_email_shows_the_same_error(client):
@@ -81,7 +71,6 @@ def test_empty_fields_show_an_error(client):
     assert b"Please enter your email and password." in login(client, "", "").data
 
 
-# ---- 3. Log out ends the session ----
 def test_logout_ends_session(client):
     login(client, EMAIL, PASSWORD)
     r = client.post("/logout", follow_redirects=True)
@@ -94,10 +83,9 @@ def test_session_ends_after_30_minutes_without_activity(app, client):
     assert app.permanent_session_lifetime == timedelta(minutes=30)
     r = login(client, EMAIL, PASSWORD, follow=False)
     cookie = r.headers["Set-Cookie"]
-    assert "Expires=" in cookie  # the login cookie expires, it isn't kept forever
+    assert "Expires=" in cookie
 
 
-# ---- Lockout: 15 minutes after 5 wrong passwords ----
 def test_four_wrong_passwords_do_not_lock(client):
     for _ in range(4):
         assert WRONG in login(client, EMAIL, "wrong").data
@@ -127,7 +115,7 @@ def test_lock_only_affects_that_account(client):
 def test_account_unlocks_after_15_minutes(app, client):
     for _ in range(5):
         login(client, EMAIL, "wrong")
-    with app.app_context():  # pretend the 15 minutes have passed
+    with app.app_context():
         user = db.session.scalar(select(User).where(User.email == EMAIL))
         user.locked_until = datetime.now(timezone.utc) - timedelta(seconds=1)
         db.session.commit()
@@ -141,7 +129,7 @@ def test_successful_login_resets_wrong_password_count(app, client):
     client.post("/logout")
     assert get_user(app, EMAIL).failed_logins == 0
     for _ in range(4):
-        assert WRONG in login(client, EMAIL, "wrong").data  # count started over, so no lock
+        assert WRONG in login(client, EMAIL, "wrong").data
 
 
 def test_password_is_stored_hashed(app):
@@ -149,7 +137,6 @@ def test_password_is_stored_hashed(app):
     assert user.password_hash != PASSWORD and user.password_hash.startswith("scrypt:")
 
 
-# ---- ADM-06: staff logins and admin changes are logged with who made them ----
 def test_staff_login_goes_to_dashboard(client):
     assert b"Admin Dashboard" in login(client, STAFF[1], STAFF[2]).data
 

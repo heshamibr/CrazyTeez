@@ -5,6 +5,7 @@ from dotenv import load_dotenv
 from flask import Flask, abort, jsonify, redirect, render_template, request, session, url_for
 
 import auth
+import cart
 import db
 import filters
 import models  # noqa: F401  (so migrations can see the models)
@@ -13,6 +14,7 @@ import users
 from errors import register_error_handlers
 from routes import admin as admin_pages
 from routes.admin import bp as admin_bp
+from routes.cart import bp as cart_bp
 
 load_dotenv()  # reads .env
 
@@ -25,12 +27,15 @@ db.init_db(app)
 register_error_handlers(app)
 
 app.register_blueprint(admin_bp, url_prefix="/admin")
+app.register_blueprint(cart_bp)  # UI-04 Shopping Cart: /cart, /cart/add, ...
 
 
 @app.context_processor
 def add_shared_values():
-    # Available in every template: the category tabs and who is logged in (base.html uses both)
-    return {"categories": products.CATEGORIES, "user": auth.current_user()}
+    # Available in every template: the category tabs, who is logged in, and how many things
+    # are in the cart (base.html uses all three)
+    return {"categories": products.CATEGORIES, "user": auth.current_user(),
+            "cart_count": cart.count()}
 
 
 @app.route("/health")
@@ -103,7 +108,10 @@ def login():
     if request.method == "POST":
         user, error = users.try_login(request.form.get("email", ""), request.form.get("password", ""))
         if user:
+            saved_cart = session.get("cart")  # logging in clears the session, but not the cart
             session.clear()
+            if saved_cart:
+                session["cart"] = saved_cart
             session["user_id"] = user.id
             session.permanent = True
             if user.role == "admin":

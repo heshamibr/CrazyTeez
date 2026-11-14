@@ -39,6 +39,10 @@
 
   {# Right: name, price, options, description #}
   <section class="product-info">
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+      <p class="cart-message {{ category }}" role="status">{{ message }}</p>
+    {% endfor %}
+
     <h1>{{ product.name }}</h1>
     <p class="price">${{ "%.2f"|format(product.price) }}</p>
 
@@ -58,25 +62,35 @@
       {% endfor %}
     </ul>
 
-    {# Sizes: sold-out sizes are greyed out and can't be picked #}
-    <fieldset class="sizes">
-      <legend class="option-label">Size</legend>
-      <div class="option-list">
-        {% for size, left in stock.items() %}
-          <label class="option {% if left == 0 %}sold-out{% endif %}">
-            <input type="radio" name="size" value="{{ size }}" {% if left == 0 %}disabled{% endif %}>
-            {{ size }}{% if left == 0 %}<span class="visually-hidden"> (sold out)</span>{% endif %}
-          </label>
-        {% endfor %}
-      </div>
-    </fieldset>
+    {# UI-04: the size, quantity and button send this page's product + colour to the cart (routes/cart.py) #}
+    <form class="add-to-cart-form" action="{{ url_for('cart.add') }}" method="post">
+      <input type="hidden" name="product_id" value="{{ product.id }}">
+      <input type="hidden" name="colour" value="{{ colour }}">
 
-    <label class="option-label" for="quantity">Quantity</label>
-    <input class="quantity" id="quantity" type="number" value="1" min="1" max="10">
+      {# Sizes: sold-out sizes are greyed out and can't be picked #}
+      <fieldset class="sizes">
+        <legend class="option-label">Size</legend>
+        <div class="option-list">
+          {% for size, left in stock.items() %}
+            <label class="option {% if left == 0 %}sold-out{% endif %}"
+                    {% if left == 0 %}title="Sold out"{% endif %}>
+              <input type="radio" name="size" value="{{ size }}" required {% if left == 0 %}disabled{% endif %}>
+              {{ size }}{% if left == 0 %}<span class="visually-hidden"> (sold out)</span>{% endif %}
+            </label>
+          {% endfor %}
+        </div>
+      </fieldset>
 
-    {# Add to Cart is UI-04 (Sprint 2) #}
-    <button class="add-to-cart" type="button" disabled>Add to Cart</button>
-    <p class="muted small">The cart is coming in Sprint 2.</p>
+      <label class="option-label" for="quantity">Quantity</label>
+      <input class="quantity" id="quantity" name="quantity" type="number" value="1" min="1" max="10" required>
+
+      {# Nothing to add when every size in this colour is sold out #}
+      {% set anything_left = stock.values() | select | list | length > 0 %}
+      <button class="add-to-cart" type="submit" {% if not anything_left %}disabled{% endif %}>Add to Cart</button>
+      {% if not anything_left %}
+        <p class="muted small">This colour is sold out. Try another colour.</p>
+      {% endif %}
+    </form>
 
     {% endif %}
 

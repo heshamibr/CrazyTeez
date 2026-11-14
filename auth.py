@@ -47,5 +47,19 @@ def log_change(description):
     """Adds a line to admin_changes.log with the time and who made the change."""
     user = current_user()
     who = user.email if user else "unknown"
-    with open(LOG_FILE, "a") as log:
+    with open(LOG_FILE, "a", encoding="utf-8") as log:
         log.write(f"{datetime.now():%Y-%m-%d %H:%M}  {who}  {description}\n")
+
+
+def recent_changes(limit=10):
+    try:
+        with open(LOG_FILE, encoding="utf-8") as log:
+            lines = [line.rstrip("\n") for line in log if line.strip()]
+    except FileNotFoundError:
+        return []
+    changes = []
+    for line in reversed(lines[-limit:]):
+        parts = line.split("  ", 2)
+        if len(parts) == 3:
+            changes.append({"when": parts[0], "who": parts[1], "what": parts[2]})
+    return changes

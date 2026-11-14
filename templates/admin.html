@@ -85,4 +85,24 @@
       </tbody>
     </table>
   </section>
+
+  <section aria-labelledby="changes-heading">
+    <h2 id="changes-heading">Recent Admin Changes</h2>
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th scope="col">When</th>
+          <th scope="col">Who</th>
+          <th scope="col">What changed</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for change in changes %}
+          <tr><td>{{ change.when }}</td><td>{{ change.who }}</td><td>{{ change.what }}</td></tr>
+        {% else %}
+          <tr><td colspan="3" class="muted">No changes yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
 {% endblock %}

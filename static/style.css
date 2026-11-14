@@ -145,6 +145,13 @@ a { color: inherit; }
   border: 1px solid #f3b6b6;
   border-radius: 6px;
 }
+.form-success {
+  padding: 10px 12px;
+  color: #1d5e2c;
+  background: #eaf6ec;
+  border: 1px solid #b4dcbc;
+  border-radius: 6px;
+}
 
 /* ----- Category tabs (under the header) ----- */
 .category-tabs {

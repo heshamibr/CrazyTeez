@@ -6,6 +6,10 @@
 <section class="login-box" aria-labelledby="login-heading">
   <h1 id="login-heading">Log In</h1>
 
+  {% if logged_out %}
+    <p class="form-success" role="status">You have been logged out.</p>
+  {% endif %}
+
   {% if error %}
     <p class="form-error" role="alert">{{ error }}</p>
   {% endif %}

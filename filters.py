@@ -11,6 +11,7 @@ category and shows whatever list comes back. Each product looks like the ones in
 sample_products.py. Sizes and colours are in product["stock"], e.g.
     product["stock"] == {"Black": {"S": 3, "M": 0, "L": 8}}
 """
+import re
 
 
 def _to_number(text):
@@ -70,3 +71,27 @@ def apply_filters(products, args):
         if _price_ok(product, min_price, max_price)
         and _colour_size_ok(product, colours, sizes)
     ]
+
+
+def _words(text):
+    """Lower-case words with punctuation dropped: "T-Shirts, black" -> ["t", "shirts", "black"]."""
+    return re.findall(r"[a-z0-9]+", (text or "").lower())
+
+
+def search_products(products, text):
+    """UI-02 Product Search: keep products where every typed word starts a word in the
+    product's name, description, category or colours ("hood" finds "hoodie"; "white shirt"
+    finds a white T-Shirt)."""
+    typed = _words(text)
+    if not typed:
+        return products
+
+    matches = []
+    for product in products:
+        in_name = _words(product["name"])
+        elsewhere = _words(f'{product["description"]} {product["category"]} {" ".join(product["stock"])}')
+        if all(any(w.startswith(t) for w in in_name + elsewhere) for t in typed):
+            name_hits = sum(any(w.startswith(t) for w in in_name) for t in typed)
+            matches.append((-name_hits, product))
+    matches.sort(key=lambda match: match[0])  
+    return [product for _, product in matches]

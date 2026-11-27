@@ -12,9 +12,9 @@
   <header class="site-header">
     <a class="logo" href="{{ url_for('browse') }}">Crazy<span>Teez</span></a>
 
-    <form class="search" action="#" method="get" role="search">
+    <form class="search" action="{{ url_for('browse') }}" method="get" role="search">
       <label for="search-box" class="visually-hidden">Search products</label>
-      <input id="search-box" type="search" name="q" placeholder="Search for clothes...">
+      <input id="search-box" type="search" name="q" value="{{ search_text or '' }}" placeholder="Search for clothes...">
       <button type="submit">Search</button>
     </form>
 

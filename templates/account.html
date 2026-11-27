@@ -58,21 +58,97 @@
               Customer
             {% endif %}
           </strong>
-        </div>
+        </div>  
         {% endif %}
       </section>
 
       <section class="account-card" id="orders">
-        <h2>My Orders</h2>
+        <h2>My Order History</h2>
 
-        <p class="account-muted">
-          Your order history will appear here.
-        </p>
+        {% if orders %}
+          <div class="orders-list">
 
-        <a class="account-button"
-           href="{{ url_for('browse') }}">
-          Start Shopping
-        </a>
+            {% for order in orders %}
+              <article class="order-card">
+
+                <div class="order-header">
+                  <div>
+                    <h3>Order #{{ order.id }}</h3>
+                    <p>
+                      Placed on
+                        {% if order.created_at %}
+                          {{ order.created_at.strftime("%B %d, %Y") }}
+                        {% else %}
+                          Date unavailable
+                        {% endif %}
+                      </p>
+
+                      {% if order.delivered_at %}
+                        <p class="delivery-date">
+                          Delivered on {{ order.delivered_at.strftime("%B %d, %Y") }}
+                        </p>
+                      {% endif %}
+                    </p>
+                  </div>
+
+                  <span class="order-status
+                    {% if order.status == 'Delivered' %}
+                      status-delivered
+                    {% elif order.status == 'Cancelled' %}
+                      status-cancelled
+                    {% endif %}">
+                    {{ order.status }}
+                  </span>
+                </div>
+
+              {% if order.order_items %}
+                <div class="order-items">
+                  <h4>Items in this order</h4>
+
+                  {% for item in order.order_items %}
+                    <div class="order-item">
+                      <span>
+                        {{ item.product.name }}
+                        × {{ item.quantity }}
+                      </span>
+
+                      <span>
+                        ${{ "%.2f"|format(item.unit_price * item.quantity) }}
+                      </span>
+                    </div>
+                  {% endfor %}
+                </div>
+              {% else %}
+                <p>No items recorded for this order.</p>
+              {% endif %}
+
+                <div class="order-footer">
+                  <strong>
+                    Order Total:
+                    ${{ "%.2f"|format(order.total) }}
+                  </strong>
+                </div>
+
+              </article>
+            {% endfor %}
+
+          </div>
+
+        {% else %}
+          <div class="empty-orders">
+            <h3>No orders yet</h3>
+
+            <p>
+              You haven't placed any orders yet.
+              Once you make a purchase, your order history will appear here.
+            </p>
+
+            <a class="account-button"
+              href="{{ url_for('browse') }}">
+              Start Shopping
+            </a>
+          </div>
+        {% endif %}
       </section>
 
       <section class="account-card account-logout">

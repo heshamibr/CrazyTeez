@@ -1,5 +1,6 @@
 from db import db
 from werkzeug.security import generate_password_hash, check_password_hash
+from sqlalchemy import CheckConstraint
 
 class Product(db.Model):
     __tablename__ = "products"
@@ -85,6 +86,12 @@ class User(db.Model):
         comment="Login is refused until this time (UTC). Empty = not locked",
     )
 
+    orders = db.relationship(
+        "Orders",
+        back_populates="user",
+        lazy=True
+    )
+
     __table_args__ = (
         db.CheckConstraint("role in ('customer', 'admin')", name="ck_users_role"),
     )
@@ -94,3 +101,47 @@ class User(db.Model):
 
     def check_password(self, password: str) -> bool:
         return check_password_hash(self.password_hash, password)
+
+class Orders(db.Model):
+    __tablename__ = "orders"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    user = db.relationship("User", back_populates="orders")
+    status = db.Column(db.String(20), nullable = False, default="Confirmed" )
+    created_at = db.Column(db.DateTime(timezone=True), server_default=db.func.now(), nullable=False)
+    delivered_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    total = db.Column(db.Numeric(precision=10, scale=2, asdecimal=True), nullable = False)
+    shipping_address = db.Column(db.String(255),nullable=False)
+    shipping_city = db.Column(db.String(100),nullable=False)
+    shipping_postal_code = db.Column(db.String(20),nullable=False)
+    shipping_country = db.Column(db.String(100),nullable=False)
+
+    order_items = db.relationship("OrderItems",back_populates="order")
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('Confirmed', 'Delivered', 'Cancelled')",
+            name="check_order_status"
+        ),
+    )
+
+class OrderItems(db.Model):
+    __tablename__ = "order_items"
+
+    id = db.Column(db.Integer, primary_key=True)
+    order_id = db.Column(db.Integer, db.ForeignKey("orders.id"), nullable=False)
+    product_id = db.Column(db.Integer, db.ForeignKey("products.id"), nullable=False)
+    quantity = db.Column(db.Integer, nullable=False, default=1)
+
+    unit_price = db.Column(db.Numeric(10, 2), nullable=False)
+
+    order = db.relationship("Orders", back_populates="order_items")
+    product = db.relationship("Product")
+
+    __table_args__ = (
+        CheckConstraint(
+            "quantity > 0",
+            name="check_order_item_quantity_positive"
+        ),
+    )

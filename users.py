@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 
 from werkzeug.security import check_password_hash, generate_password_hash
 from db import db 
-from models import User
+from models import User, Orders
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -78,7 +78,6 @@ def try_login(email, password):
     db.session.commit()
     return None, WRONG_DETAILS
 
-
 def check_login(email, password):
     """The user with this email and password, or None if either is wrong."""
     user, _error = try_login(email, password)
@@ -88,6 +87,10 @@ def check_user(user_id):
     if user_id is None:
         return None
     return db.session.get(User, user_id)
+
+def get_user_orders(user_id):
+    orders = Orders.query.filter_by(user_id=user_id).order_by(Orders.id.desc()).all()
+    return orders
 
 def create_user(name:str, email:str, password: str, role: str = "customer"):
     email = email.strip().lower()

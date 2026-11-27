@@ -158,7 +158,8 @@ def account():
         session.clear()
         return redirect(url_for("login"))
 
-    return render_template("account.html", user=user)
+    orders = users.get_user_orders(user.id)
+    return render_template("account.html", user=user, orders=orders)
 
 
 @app.route("/logout", methods=["POST"])

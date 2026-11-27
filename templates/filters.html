@@ -23,6 +23,7 @@ Use <form method="get"> so the choices end up in the URL, e.g. ?size=L&colour=Bl
     <h2 id="filter-heading">Filter</h2>
 
     <form class="filter-form" method="get">
+      {% if search_text %}<input type="hidden" name="q" value="{{ search_text }}">{% endif %}
 
       <details class="filter-group" {% if picked_sizes %}open{% endif %}>
         <summary>Size{% if picked_sizes %} <span class="filter-count">({{ picked_sizes|length }})</span>{% endif %}
@@ -67,7 +68,7 @@ Use <form method="get"> so the choices end up in the URL, e.g. ?size=L&colour=Bl
 
       <div class="filter-actions">
         <button class="apply-filters" type="submit">Apply</button>
-        <a class="clear-filters" href="{{ url_for('browse', slug=active_category) }}">Clear all filters</a>
+        <a class="clear-filters" href="{{ url_for('browse', slug=active_category, q=search_text or None) }}">Clear all filters</a>
       </div>
     </form>
   </section>

@@ -35,7 +35,8 @@ def add_shared_values():
     # Available in every template: the category tabs, who is logged in, and how many things
     # are in the cart (base.html uses all three)
     return {"categories": products.CATEGORIES, "user": auth.current_user(),
-            "cart_count": cart.count()}
+            "cart_count": cart.count(),
+            "search_text": request.args.get("q", "").strip()}  # UI-02 (the header search box)
 
 
 @app.route("/health")
@@ -57,6 +58,7 @@ def browse(slug):
 
     items = products.get_products(category)
     items = filters.apply_filters(items, request.args)  # Taha's filters (UI-06)
+    items = filters.search_products(items, request.args.get("q"))  # UI-02 Product Search
 
     return render_template(
         "browse.html",

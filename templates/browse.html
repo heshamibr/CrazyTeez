@@ -13,7 +13,7 @@
   {# Right column: the products (UI-01) #}
   <section class="results" aria-labelledby="results-heading">
     <h1 id="results-heading">
-      {{ heading }}
+      {% if search_text %}Results for “{{ search_text }}”{% else %}{{ heading }}{% endif %}
       <span class="item-count">– {{ products|length }} item{{ "" if products|length == 1 else "s" }}</span>
     </h1>
 
@@ -36,7 +36,7 @@
         {% endfor %}
       </ul>
     {% else %}
-      <p class="empty-message">No products match. Try another category or clear your filters.</p>
+      <p class="empty-message">No products match. Try different words, another category, or clear your filters.</p>
     {% endif %}
   </section>
 

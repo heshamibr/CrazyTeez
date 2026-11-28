@@ -81,7 +81,11 @@
 
   <section class="cart-summary" aria-label="Cart summary">
     <p class="cart-subtotal"><span>Subtotal</span> <strong>${{ "%.2f"|format(subtotal) }}</strong></p>
-    {# Checkout is next sprint: its button goes here #}
+    {# CO-01 Safe Checkout: goes to Stripe's payment page (logged-out shoppers are asked to log in first) #}
+    <form method="post" action="{{ url_for('checkout.start') }}">
+      <button class="checkout-button" type="submit">Checkout</button>
+    </form>
+    <p class="small checkout-note">Secure payment by Stripe (test mode: no real money is charged)</p>
     <a href="{{ url_for('browse') }}">Continue shopping</a>
   </section>
 

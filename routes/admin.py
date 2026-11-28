@@ -289,7 +289,15 @@ def delete_product(product_id):
 
     name, sku, images = product.name, product.sku, list(product.images)
     db.session.delete(product)  # its stock rows go with it
-    db.session.commit()
+    try:
+        db.session.commit()
+    except IntegrityError:
+        # Customers have ordered it (CO-01): their orders still point at this product,
+        # so the database refuses. Nothing is deleted, photos included.
+        db.session.rollback()
+        flash(f'Can\'t delete "{name}" because customers have ordered it, and their orders need it. '
+              "To stop selling it, set its stock to 0.")
+        return redirect(url_for("admin.edit_product", product_id=product_id))
     for image in images:
         photos.delete_photo(image["url"])
     auth.log_change(f'Deleted product {product_id} "{name}" (code {sku})')

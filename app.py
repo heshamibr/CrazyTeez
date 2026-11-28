@@ -15,6 +15,7 @@ from errors import register_error_handlers
 from routes import admin as admin_pages
 from routes.admin import bp as admin_bp
 from routes.cart import bp as cart_bp
+from routes.checkout import bp as checkout_bp
 
 load_dotenv()  # reads .env
 
@@ -28,6 +29,7 @@ register_error_handlers(app)
 
 app.register_blueprint(admin_bp, url_prefix="/admin")
 app.register_blueprint(cart_bp)  # UI-04 Shopping Cart: /cart, /cart/add, ...
+app.register_blueprint(checkout_bp)  # CO-01 Safe Checkout: /checkout, /checkout/success, ...
 
 
 @app.context_processor

@@ -116,6 +116,10 @@ class Orders(db.Model):
     shipping_city = db.Column(db.String(100),nullable=False)
     shipping_postal_code = db.Column(db.String(20),nullable=False)
     shipping_country = db.Column(db.String(100),nullable=False)
+    stripe_session_id = db.Column(
+        db.String(255), nullable=True,
+        comment="CO-01: Stripe's ID for the payment (cs_test_...). Unique, so one payment can't be saved as two orders",
+    )
 
     order_items = db.relationship("OrderItems",back_populates="order")
 
@@ -124,6 +128,7 @@ class Orders(db.Model):
             "status IN ('Confirmed', 'Delivered', 'Cancelled')",
             name="check_order_status"
         ),
+        db.UniqueConstraint("stripe_session_id", name="uq_orders_stripe_session_id"),
     )
 
 class OrderItems(db.Model):
@@ -133,6 +138,8 @@ class OrderItems(db.Model):
     order_id = db.Column(db.Integer, db.ForeignKey("orders.id"), nullable=False)
     product_id = db.Column(db.Integer, db.ForeignKey("products.id"), nullable=False)
     quantity = db.Column(db.Integer, nullable=False, default=1)
+    colour = db.Column(db.String(30), nullable=True, comment="CO-01: colour bought, e.g. Black")
+    size = db.Column(db.String(20), nullable=True, comment="CO-01: size bought, e.g. M")
 
     unit_price = db.Column(db.Numeric(10, 2), nullable=False)
 

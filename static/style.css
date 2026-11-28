@@ -662,6 +662,27 @@ main {
 }
 .cart-subtotal strong { margin-left: 12px; }
 
+/* ----- CO-01 Safe Checkout ----- */
+.checkout-button {
+  padding: 12px 28px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #111;
+  background: #ff5a1f;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.checkout-note { margin: 6px 0 10px; color: #555; }
+.order-confirmation {
+  max-width: 640px;
+  margin: 40px auto;
+  padding: 24px 28px;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+
 /* ui-08 - Order history*/
 .orders-list {
   display: grid;

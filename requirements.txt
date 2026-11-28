@@ -6,3 +6,4 @@ flask-migrate
 pydantic
 supabase
 pytest
+stripe

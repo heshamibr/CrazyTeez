@@ -12,6 +12,7 @@ Needs STRIPE_SECRET_KEY in .env (Stripe dashboard > Developers > API keys, the s
 import os
 
 import stripe
+from flask import current_app
 
 import cart
 
@@ -63,6 +64,8 @@ def start_payment(user, success_url, cancel_url):
         _connect()
         payment_page = stripe.checkout.Session.create(
             mode="payment",
+            allowed_payment_method_types=["card"],  # card only: no Klarna, WeChat Pay, ... on Stripe's page
+            wallet_options={"link": {"display": "never"}},  # and no "Link" (Stripe's saved-card login)
             line_items=line_items,
             customer_email=user.email,
             client_reference_id=str(user.id),  # who is paying, checked again when they come back
@@ -71,7 +74,7 @@ def start_payment(user, success_url, cancel_url):
             cancel_url=cancel_url,
         )
     except (stripe.StripeError, RuntimeError) as error:
-        print(f"Checkout could not start: {error}")
+        current_app.logger.error("Checkout could not start: %s", error)  # shows in the server window
         return None, ["Sorry, the payment page could not be opened. Please try again."]
 
     return payment_page.url, []

@@ -674,6 +674,14 @@ main {
   cursor: pointer;
 }
 .checkout-note { margin: 6px 0 10px; color: #555; }
+.order-confirmation {
+  max-width: 640px;
+  margin: 40px auto;
+  padding: 24px 28px;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
 
 /* ui-08 - Order history*/
 .orders-list {

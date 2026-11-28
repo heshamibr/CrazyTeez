@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}Thank you | CrazyTeez{% endblock %}
+
+{% block content %}
+{#
+  CO-01 Safe Checkout: shown after Stripe confirms the payment and the order is saved
+  (routes/checkout.py, success()). Refreshing this page shows the same order; it is never saved twice.
+
+  ORD-01 Order Confirmation builds on this page. The whole saved order is already passed in as `order`:
+    order.id                      order number
+    order.status                  "Confirmed"
+    order.created_at              when it was paid (date and time, UTC)
+    order.total                   amount charged, e.g. 19.99
+    order.shipping_address        e.g. "75 University Ave W"
+    order.shipping_city           e.g. "Waterloo, ON"
+    order.shipping_postal_code    e.g. "N2L 3C5"
+    order.shipping_country        e.g. "Canada"
+    order.user.name, order.user.email
+    order.order_items             one per thing bought, each with:
+        item.product.name, item.colour, item.size, item.quantity, item.unit_price
+#}
+<section class="order-confirmation">
+  <h1>Thank you, your payment went through</h1>
+  <p>Your order number is <strong>#{{ order.id }}</strong>.</p>
+  <p>
+    <a href="{{ url_for('account') }}">See your orders in My Account</a>
+    &middot;
+    <a href="{{ url_for('browse') }}">Keep shopping</a>
+  </p>
+</section>
+{% endblock %}

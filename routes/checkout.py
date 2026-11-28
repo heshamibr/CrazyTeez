@@ -6,7 +6,7 @@
 
 Only logged-in customers can check out (every order belongs to an account).
 """
-from flask import Blueprint, flash, redirect, url_for
+from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 
 import auth
 import checkout
@@ -35,9 +35,18 @@ def start():
 
 @bp.get("/checkout/success")
 def success():
-    # Next step: check with Stripe that it was paid, save the order, lower stock, empty the cart.
-    flash("Payment received. Saving the order is not built yet.", "success")
-    return redirect(url_for("cart.view_cart"))
+    user = auth.current_user()
+    if user is None:
+        # Logged out while paying (e.g. idle too long): log in, then come straight back here
+        return redirect(url_for("login", next=request.full_path))
+
+    order, problem = checkout.save_paid_order(user, request.args.get("session_id", ""))
+    if order is None:
+        flash(problem, "error")
+        return redirect(url_for("cart.view_cart"))
+
+    session["cart"] = []  # bought, so the cart is emptied
+    return render_template("order_confirmation.html", order=order)
 
 
 @bp.get("/checkout/cancel")
